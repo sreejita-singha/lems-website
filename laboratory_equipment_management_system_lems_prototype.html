@@ -1,0 +1,2934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LEMS v1.0 — Laboratory Equipment Management System | Techno Main Salt Lake</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Load Lucide Icons for crisp laboratory UI -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            labnavy: {
+              900: '#0b132b',
+              800: '#14213d',
+              700: '#1d2d50',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f3f6fa;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* Active nav gradient matching LEMS prototype */
+    .nav-active-gradient {
+      background: linear-gradient(90deg, #1d4ed8 0%, #0d9488 100%);
+      box-shadow: 0 4px 14px -2px rgba(13, 148, 136, 0.35);
+    }
+    /* Print styling for Usage & Audit Reports PDF export */
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+      }
+      .print-full {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row">
+
+  <!-- Mobile Top Header Bar -->
+  <header class="lg:hidden no-print sticky top-0 z-30 flex items-center justify-between bg-labnavy-900 text-white px-4 py-3 shadow-md">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-teal-600 flex items-center justify-center shadow">
+        <i data-lucide="flask-conical" class="w-5 h-5 text-white"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-1.5">
+          <span class="font-bold text-sm tracking-tight">LEMS</span>
+          <span class="text-[10px] font-semibold bg-cyan-500/20 text-cyan-300 px-1.5 py-0.5 rounded-md border border-cyan-400/30">v1.0</span>
+        </div>
+        <p class="text-[11px] text-slate-300 leading-none">Techno Main Salt Lake</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="openQuickScanModal()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700" title="Quick Scan Asset">
+        <i data-lucide="qr-code" class="w-4 h-4"></i>
+      </button>
+      <button onclick="toggleMobileSidebar()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white border border-slate-700" aria-label="Toggle Menu">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Sidebar Backdrop for Mobile -->
+  <div id="sidebar-backdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+  <!-- Left Navigation Sidebar -->
+  <aside id="sidebar" class="no-print fixed lg:sticky top-0 left-0 z-40 h-screen w-72 shrink-0 bg-labnavy-900 text-slate-200 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out shadow-2xl">
+    <!-- Top Section: Brand + Active User Card + Nav Links -->
+    <div class="flex flex-col flex-1 overflow-y-auto p-4 space-y-4">
+      <!-- Brand Header -->
+      <div class="flex items-center justify-between px-1 pt-1">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 via-teal-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-teal-900/50">
+            <i data-lucide="flask-conical" class="w-5 h-5 text-white"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-extrabold text-base tracking-tight text-white">LEMS</span>
+              <span class="text-[10px] font-bold bg-teal-500/20 text-teal-300 px-1.5 py-0.5 rounded-md border border-teal-400/30">v1.0</span>
+            </div>
+            <p class="text-[11px] text-slate-400">College Lab Asset Portal</p>
+          </div>
+        </div>
+        <button onclick="toggleMobileSidebar()" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Current User Profile Card -->
+      <div class="bg-slate-800/80 border border-slate-700/70 rounded-2xl p-3 flex items-center gap-3">
+        <div id="sidebar-avatar" class="w-10 h-10 rounded-xl bg-indigo-600 text-white font-bold text-sm flex items-center justify-center shrink-0 shadow">
+          SS
+        </div>
+        <div class="min-w-0 flex-1">
+          <p id="sidebar-user-name" class="text-sm font-semibold text-white truncate">Sreejita Singha Roy</p>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span id="sidebar-role-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+              ADMIN
+            </span>
+            <span id="sidebar-user-dept" class="text-[11px] text-slate-400 truncate">CSE Lab</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Menu -->
+      <nav id="nav-menu" class="space-y-1 text-[13px] font-medium" aria-label="Main Navigation">
+        <!-- Populated dynamically via JS based on active route and RBAC -->
+      </nav>
+    </div>
+
+    <!-- Bottom Utility Footer -->
+    <div class="p-3 border-t border-slate-800 bg-slate-950/40 space-y-2">
+      <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
+        <span class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          LocalStore DB Active
+        </span>
+        <span>SRS v1.0</span>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="exportFullStateJSON()" class="flex items-center justify-center gap-1.5 text-xs font-medium py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          <i data-lucide="download" class="w-3.5 h-3.5 text-cyan-400"></i>
+          Backup DB
+        </button>
+        <button onclick="resetDemoData()" class="flex items-center justify-center gap-1.5 text-xs font-medium py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-rose-950/70 text-slate-300 hover:text-rose-300 border border-slate-700 hover:border-rose-800/60 transition">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-rose-400"></i>
+          Reset Demo
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace Area -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- Top Desktop Utility Bar -->
+    <header class="no-print sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 id="page-title" class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight truncate">Role Dashboard</h1>
+          <span id="page-subtitle-badge" class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
+            Overview
+          </span>
+        </div>
+        <p id="page-subtitle" class="text-xs text-slate-500 truncate mt-0.5">KPI telemetry, alerts &amp; quick lab actions — Techno Main Salt Lake</p>
+      </div>
+
+      <!-- Right Controls: Quick Scan + Role Switcher -->
+      <div class="flex items-center gap-2.5 sm:gap-3 ml-auto">
+        <button onclick="openQuickScanModal()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 transition shadow-2xs">
+          <i data-lucide="qr-code" class="w-4 h-4 text-teal-600"></i>
+          <span>Quick Scan</span>
+        </button>
+
+        <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+          <label for="role-switcher" class="text-xs font-semibold text-slate-500 hidden sm:inline">Role:</label>
+          <select id="role-switcher" onchange="switchRole(this.value)" class="bg-transparent text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none cursor-pointer">
+            <option value="ADMIN">Administrator (Admin)</option>
+            <option value="LAB_ASSISTANT">Lab Technician / Assistant</option>
+            <option value="STUDENT">Student (Borrower)</option>
+            <option value="FACULTY">Faculty (Supervisor)</option>
+          </select>
+        </div>
+      </div>
+    </header>
+
+    <!-- Toast / Notification Banner Container -->
+    <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Dynamic View Container -->
+    <main id="main-content" class="print-full flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto space-y-6">
+      <!-- Views rendered dynamically here -->
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- QUICK SCAN MODAL (Barcode / QR Asset Tag Lookup e.g. LAB-OSC-001)     -->
+  <!-- ===================================================================== -->
+  <div id="quick-scan-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden animate-fadeIn">
+      <div class="px-5 py-4 bg-gradient-to-r from-labnavy-900 to-slate-800 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center text-teal-300">
+            <i data-lucide="scan-line" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-base">Quick Scan Asset Tag</h3>
+            <p class="text-xs text-slate-300">Barcode / QR lookup (SRS 4.2 &amp; Data Dictionary D2)</p>
+          </div>
+        </div>
+        <button onclick="closeQuickScanModal()" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <form onsubmit="handleQuickScanLookup(event)" class="flex gap-2">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="quick-scan-input" type="text" placeholder="Enter Asset Code (e.g., LAB-OSC-001) or Name..." class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 uppercase" />
+          </div>
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold transition shadow-xs">
+            Lookup
+          </button>
+        </form>
+
+        <!-- Sample Quick Tag Chips -->
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="text-slate-500 font-medium">Sample tags:</span>
+          <button type="button" onclick="fillAndScan('LAB-OSC-001')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-700 font-mono font-semibold border border-slate-200 transition">LAB-OSC-001</button>
+          <button type="button" onclick="fillAndScan('LAB-SPEC-004')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-700 font-mono font-semibold border border-slate-200 transition">LAB-SPEC-004</button>
+          <button type="button" onclick="fillAndScan('LAB-CENT-002')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-700 font-mono font-semibold border border-slate-200 transition">LAB-CENT-002</button>
+          <button type="button" onclick="fillAndScan('LAB-MULT-007')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-700 font-mono font-semibold border border-slate-200 transition">LAB-MULT-007</button>
+        </div>
+
+        <!-- Scan Result Card -->
+        <div id="quick-scan-result" class="min-h-[140px] rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-4 flex items-center justify-center text-center text-xs text-slate-500">
+          Scan or type an asset tag above to inspect real-time availability, calibration due date, and quick actions.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- RESERVATION / BORROW MODAL                                            -->
+  <!-- ===================================================================== -->
+  <div id="borrow-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 id="borrow-modal-title" class="font-bold text-base">Request Equipment Issue / Slot</h3>
+          <p class="text-xs text-slate-300">Submits to Process 3.1 (Verify Request) &amp; Data Store D3</p>
+        </div>
+        <button onclick="closeBorrowModal()" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="borrow-form" onsubmit="submitBorrowRequest(event)" class="p-5 space-y-4">
+        <input type="hidden" id="borrow-equipment-id" />
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="flex items-center justify-between">
+            <span id="borrow-asset-code" class="text-xs font-mono font-bold text-indigo-600">LAB-OSC-001</span>
+            <span id="borrow-avail-badge" class="text-xs font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">3 available</span>
+          </div>
+          <p id="borrow-asset-name" class="font-bold text-slate-900 text-sm mt-1">Digital Storage Oscilloscope 200MHz</p>
+          <p id="borrow-asset-lab" class="text-xs text-slate-500 mt-0.5">Electronics &amp; Instrumentation Lab 102</p>
+        </div>
+
+        <div id="borrow-error-box" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Quantity Required</label>
+            <input id="borrow-quantity" type="number" min="1" value="1" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Expected Return / Due Date</label>
+            <input id="borrow-due-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Lab Practical / Research Purpose</label>
+          <textarea id="borrow-purpose" rows="2" placeholder="e.g., Analog signal waveform analysis for EC-502 lab practical" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeBorrowModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition shadow-xs">Submit Request</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- RETURN & FINE CALCULATION MODAL                                       -->
+  <!-- ===================================================================== -->
+  <div id="return-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base">Process Return &amp; Condition Check</h3>
+          <p class="text-xs text-slate-300">Process 3.3 &amp; 3.4 — Mandatory condition &amp; fine calculation</p>
+        </div>
+        <button onclick="closeReturnModal()" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="return-form" onsubmit="submitReturnProcessing(event)" class="p-5 space-y-4">
+        <input type="hidden" id="return-transaction-id" />
+        <div id="return-summary" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1"></div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Return Date</label>
+          <input id="return-date-input" type="date" required onchange="previewReturnFine()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Mandatory Return Condition Check <span class="text-rose-600">*</span></label>
+          <select id="return-condition-select" required onchange="previewReturnFine()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+            <option value="">-- Select Condition (Required per SRS 2.4 / TC-IR-09) --</option>
+            <option value="GOOD">GOOD — Functional, clean, all accessories intact</option>
+            <option value="MINOR_WEAR">MINOR_WEAR — Normal lab wear, fully operational</option>
+            <option value="DAMAGED">DAMAGED — Fault / physical damage detected (triggers repair &amp; fine)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Inspection / Condition Notes</label>
+          <input id="return-notes-input" type="text" placeholder="e.g., Probes checked, calibration seal intact" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+
+        <div id="return-fine-preview" class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+          Calculated Fine: <strong>₹0.00</strong>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closeReturnModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 transition shadow-xs">Confirm Return</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- COMPLETE JAVASCRIPT APPLICATION LOGIC                                 -->
+  <!-- ===================================================================== -->
+  <script>
+    // System reference date matching SRS / Prototype baseline: Dec 01, 2026
+    const SYSTEM_TODAY = '2026-12-01';
+    const STORAGE_KEY = 'LEMS_TMSL_V1_STATE';
+    const LATE_FINE_PER_DAY = 25; // Rs. 25 per day late
+    const DAMAGE_FINE_PER_UNIT = 250; // Rs. 250 damage assessment fee per unit
+
+    // Navigation definition aligned with the 9 required views
+    const NAV_ITEMS = [
+      { id: 'dashboard', label: 'Role Dashboard', icon: 'pie-chart', roles: ['ADMIN', 'LAB_ASSISTANT', 'STUDENT', 'FACULTY'] },
+      { id: 'catalog', label: 'Equipment Catalog', icon: 'microscope', roles: ['ADMIN', 'LAB_ASSISTANT', 'STUDENT', 'FACULTY'] },
+      { id: 'inventory', label: 'Inventory Management', icon: 'boxes', roles: ['ADMIN', 'LAB_ASSISTANT'] },
+      { id: 'issue-return', label: 'Issue, Return & Fines', icon: 'arrow-left-right', roles: ['ADMIN', 'LAB_ASSISTANT', 'STUDENT', 'FACULTY'], badgeKey: 'pendingCount' },
+      { id: 'maintenance', label: 'Maintenance & Calibration', icon: 'wrench', roles: ['ADMIN', 'LAB_ASSISTANT'], badgeKey: 'maintAlertCount' },
+      { id: 'procurement', label: 'Procurement & Orders', icon: 'truck', roles: ['ADMIN', 'LAB_ASSISTANT'] },
+      { id: 'users', label: 'User & Role Control', icon: 'users', roles: ['ADMIN'] },
+      { id: 'reports', label: 'Usage & Audit Reports', icon: 'file-spreadsheet', roles: ['ADMIN', 'LAB_ASSISTANT', 'FACULTY'] },
+      { id: 'auth', label: 'Login & Registration', icon: 'key-round', roles: ['ADMIN', 'LAB_ASSISTANT', 'STUDENT', 'FACULTY'] },
+    ];
+
+    const PAGE_META = {
+      dashboard: { title: 'Role Dashboard', badge: 'Overview', subtitle: 'KPI telemetry, alerts & quick lab actions — Techno Main Salt Lake' },
+      catalog: { title: 'Equipment Catalog', badge: 'DFD 2.0 / 3.1', subtitle: 'Search instruments, verify real-time status & reserve slots or request issue' },
+      inventory: { title: 'Inventory Management', badge: 'Data Store D2', subtitle: 'Register assets with unique asset_code, update specs & retire equipment safely' },
+      'issue-return': { title: 'Issue, Return & Fines', badge: 'DFD 3.0–3.4', subtitle: 'Approve borrow requests, issue apparatus, inspect returns & calculate fines' },
+      maintenance: { title: 'Maintenance & Calibration', badge: 'DFD 4.0', subtitle: 'Log faults, lock UNDER_REPAIR units, track calibration & restore GOOD status' },
+      procurement: { title: 'Procurement & Orders', badge: 'DFD 5.0 / D4', subtitle: 'Raise supplier purchase orders & receive deliveries into stock' },
+      users: { title: 'User & Role Control', badge: 'RBAC / D1', subtitle: 'Manage institutional accounts, approve registrations & enforce role permissions' },
+      reports: { title: 'Usage & Audit Reports', badge: 'SRS 3.2.5', subtitle: 'Generate utilization, overdue/fine & maintenance reports with CSV & PDF export' },
+      auth: { title: 'Login & Registration', badge: 'SRS 4.1 / D1', subtitle: 'Sign in with institutional credentials or register a new laboratory account' },
+    };
+
+    // Initial seed data reflecting Data Dictionary D1, D2, D3, D4 & SRS v1.0
+    function getInitialState() {
+      return {
+        currentRole: 'ADMIN',
+        currentUserId: 1,
+        activeRoute: 'dashboard',
+        users: [
+          { user_id: 1, full_name: 'Sreejita Singha Roy', email: 'sreejita.roy@tmsl.edu.in', role: 'ADMIN', department: 'CSE & Lab Systems', is_active: 1, approved: true, created_at: '2026-08-15' },
+          { user_id: 2, full_name: 'Debashis Chatterjee', email: 'debashis.tech@tmsl.edu.in', role: 'LAB_ASSISTANT', department: 'Electronics Lab', is_active: 1, approved: true, created_at: '2026-08-18' },
+          { user_id: 3, full_name: 'Ananya Sen', email: 'ananya.sen.cse24@tmsl.edu.in', role: 'STUDENT', department: 'Computer Science', is_active: 1, approved: true, created_at: '2026-09-02' },
+          { user_id: 4, full_name: 'Dr. Poulami Dutta', email: 'poulami.dutta@tmsl.edu.in', role: 'FACULTY', department: 'CSE Dept.', is_active: 1, approved: true, created_at: '2026-08-10' },
+          { user_id: 5, full_name: 'Rohan Mukherjee', email: 'rohan.m.ece25@tmsl.edu.in', role: 'STUDENT', department: 'Electronics & Comm.', is_active: 1, approved: false, created_at: '2026-11-29' },
+          { user_id: 6, full_name: 'Somnath Paul', email: 'somnath.paul@tmsl.edu.in', role: 'LAB_ASSISTANT', department: 'Chemistry & Bio Lab', is_active: 0, approved: true, created_at: '2026-07-20' },
+        ],
+        equipment: [
+          {
+            equipment_id: 1,
+            asset_code: 'LAB-OSC-001',
+            name: 'Digital Storage Oscilloscope 200MHz',
+            category: 'Electronics',
+            lab_name: 'Electronics Lab 102',
+            quantity_total: 10,
+            quantity_available: 8,
+            condition_status: 'GOOD',
+            fault_notes: '',
+            last_service_date: '2026-09-15',
+            next_service_due: '2027-03-15',
+            calibration_due: '2026-12-12',
+          },
+          {
+            equipment_id: 2,
+            asset_code: 'LAB-CENT-002',
+            name: 'High-Speed Micro Centrifuge',
+            category: 'Biotechnology',
+            lab_name: 'Bio-Instrumentation Lab 204',
+            quantity_total: 6,
+            quantity_available: 4,
+            condition_status: 'GOOD',
+            fault_notes: '',
+            last_service_date: '2026-10-01',
+            next_service_due: '2027-04-01',
+            calibration_due: '2026-12-05',
+          },
+          {
+            equipment_id: 3,
+            asset_code: 'LAB-SPEC-004',
+            name: 'UV-Vis Digital Spectrophotometer',
+            category: 'Chemistry',
+            lab_name: 'Analytical Chemistry Lab 108',
+            quantity_total: 5,
+            quantity_available: 0,
+            condition_status: 'UNDER_REPAIR',
+            fault_notes: 'Monochromator lamp intensity drift reported during absorbance scan.',
+            last_service_date: '2026-06-10',
+            next_service_due: '2026-12-03',
+            calibration_due: '2026-11-25',
+          },
+          {
+            equipment_id: 4,
+            asset_code: 'LAB-MULT-007',
+            name: 'True-RMS Bench Digital Multimeter',
+            category: 'Electronics',
+            lab_name: 'Basic Circuitry Lab 101',
+            quantity_total: 12,
+            quantity_available: 11,
+            condition_status: 'GOOD',
+            fault_notes: '',
+            last_service_date: '2026-08-20',
+            next_service_due: '2027-02-20',
+            calibration_due: '2027-02-15',
+          },
+          {
+            equipment_id: 5,
+            asset_code: 'LAB-MIC-009',
+            name: 'Compound Binocular Microscope (1000x)',
+            category: 'Physics & Optics',
+            lab_name: 'Optics & Photonics Lab 301',
+            quantity_total: 8,
+            quantity_available: 7,
+            condition_status: 'GOOD',
+            fault_notes: '',
+            last_service_date: '2026-07-05',
+            next_service_due: '2027-01-05',
+            calibration_due: '2027-01-10',
+          },
+          {
+            equipment_id: 6,
+            asset_code: 'LAB-PWR-012',
+            name: 'Programmable DC Power Supply 0–30V',
+            category: 'Electronics',
+            lab_name: 'Electronics Lab 102',
+            quantity_total: 7,
+            quantity_available: 0,
+            condition_status: 'DAMAGED',
+            fault_notes: 'Current limit knob loose; thermal fuse tripped.',
+            last_service_date: '2026-05-12',
+            next_service_due: '2026-12-02',
+            calibration_due: '2026-12-08',
+          },
+          {
+            equipment_id: 7,
+            asset_code: 'LAB-BAL-015',
+            name: 'Analytical Precision Balance (0.001g)',
+            category: 'Chemistry',
+            lab_name: 'Analytical Chemistry Lab 108',
+            quantity_total: 2,
+            quantity_available: 0,
+            condition_status: 'RETIRED',
+            fault_notes: 'Decommissioned after 9 years of service; records archived.',
+            last_service_date: '2025-11-01',
+            next_service_due: '2026-11-01',
+            calibration_due: '2026-05-01',
+          },
+        ],
+        transactions: [
+          {
+            transaction_id: 101,
+            user_id: 3,
+            equipment_id: 1,
+            approved_by: 2,
+            quantity: 1,
+            request_date: '2026-11-22',
+            issue_date: '2026-11-23',
+            due_date: '2026-11-29',
+            return_date: null,
+            status: 'OVERDUE',
+            return_condition: null,
+            fine_amount: 50,
+            purpose: 'B.Tech 5th Sem DSP Lab practical',
+          },
+          {
+            transaction_id: 102,
+            user_id: 4,
+            equipment_id: 2,
+            approved_by: 2,
+            quantity: 1,
+            request_date: '2026-11-28',
+            issue_date: '2026-11-29',
+            due_date: '2026-12-06',
+            return_date: null,
+            status: 'ISSUED',
+            return_condition: null,
+            fine_amount: 0,
+            purpose: 'Faculty research sample separation',
+          },
+          {
+            transaction_id: 103,
+            user_id: 3,
+            equipment_id: 4,
+            approved_by: null,
+            quantity: 1,
+            request_date: '2026-12-01',
+            issue_date: null,
+            due_date: '2026-12-05',
+            return_date: null,
+            status: 'PENDING',
+            return_condition: null,
+            fine_amount: 0,
+            purpose: 'Sensor calibration assignment',
+          },
+          {
+            transaction_id: 104,
+            user_id: 4,
+            equipment_id: 5,
+            approved_by: null,
+            quantity: 1,
+            request_date: '2026-12-01',
+            issue_date: null,
+            due_date: '2026-12-04',
+            return_date: null,
+            status: 'PENDING',
+            return_condition: null,
+            fine_amount: 0,
+            purpose: 'Micro-slide demonstration session',
+          },
+          {
+            transaction_id: 105,
+            user_id: 3,
+            equipment_id: 1,
+            approved_by: 2,
+            quantity: 1,
+            request_date: '2026-11-10',
+            issue_date: '2026-11-11',
+            due_date: '2026-11-18',
+            return_date: '2026-11-17',
+            status: 'RETURNED',
+            return_condition: 'GOOD',
+            fine_amount: 0,
+            purpose: 'Frequency response experiment',
+          },
+        ],
+        purchases: [
+          {
+            purchase_id: 201,
+            equipment_id: 1,
+            supplier_name: 'Tektronix India Authorized Partner',
+            quantity: 2,
+            unit_cost: 28500,
+            order_date: '2026-11-15',
+            delivery_date: null,
+            invoice_no: 'INV-TMSL-8821',
+            approved_by: 1,
+            status: 'ORDERED',
+          },
+          {
+            purchase_id: 202,
+            equipment_id: 4,
+            supplier_name: 'Fluke Calibration & Instruments',
+            quantity: 4,
+            unit_cost: 6200,
+            order_date: '2026-11-27',
+            delivery_date: null,
+            invoice_no: null,
+            approved_by: 1,
+            status: 'APPROVED',
+          },
+          {
+            purchase_id: 203,
+            equipment_id: 5,
+            supplier_name: 'Olympus Scientific Kolkata',
+            quantity: 2,
+            unit_cost: 14500,
+            order_date: '2026-10-12',
+            delivery_date: '2026-10-20',
+            invoice_no: 'INV-OLY-4409',
+            approved_by: 1,
+            status: 'DELIVERED',
+          },
+        ],
+        maintenanceLogs: [
+          {
+            log_id: 301,
+            equipment_id: 3,
+            type: 'CORRECTIVE_REPAIR',
+            scheduled_date: '2026-11-26',
+            completed_date: null,
+            technician: 'Debashis Chatterjee',
+            notes: 'Replaced optical filter wheel sensor; awaiting lamp burn-in verification.',
+            status: 'OPEN',
+          },
+          {
+            log_id: 302,
+            equipment_id: 6,
+            type: 'FAULT_REPORT',
+            scheduled_date: '2026-11-28',
+            completed_date: null,
+            technician: 'Debashis Chatterjee',
+            notes: 'Thermal overload protection tripped under 25V load.',
+            status: 'OPEN',
+          },
+          {
+            log_id: 303,
+            equipment_id: 1,
+            type: 'PREVENTIVE_CALIBRATION',
+            scheduled_date: '2026-12-12',
+            completed_date: null,
+            technician: 'Sreejita Singha Roy',
+            notes: 'Semi-annual timebase & vertical gain calibration check.',
+            status: 'SCHEDULED',
+          },
+          {
+            log_id: 304,
+            equipment_id: 2,
+            type: 'PREVENTIVE_CALIBRATION',
+            scheduled_date: '2026-12-05',
+            completed_date: null,
+            technician: 'Debashis Chatterjee',
+            notes: 'RPM tachometer calibration due within 4 days.',
+            status: 'SCHEDULED',
+          },
+        ],
+        auditLogs: [
+          { id: 1, timestamp: '2026-12-01 09:42', actor: 'Sreejita Singha Roy (ADMIN)', action: 'CALIBRATION_ALERT', detail: 'LAB-CENT-002 calibration due on 2026-12-05' },
+          { id: 2, timestamp: '2026-11-30 16:15', actor: 'Debashis Chatterjee (LAB_ASSISTANT)', action: 'MARK_UNDER_REPAIR', detail: 'LAB-SPEC-004 locked from issue (Monochromator drift)' },
+          { id: 3, timestamp: '2026-11-30 11:05', actor: 'System Scheduler', action: 'OVERDUE_FLAGGED', detail: 'TXN-101 (LAB-OSC-001) marked OVERDUE; fine ₹50 accrued' },
+          { id: 4, timestamp: '2026-11-28 14:20', actor: 'Sreejita Singha Roy (ADMIN)', action: 'PURCHASE_APPROVED', detail: 'PO-202 for 4x LAB-MULT-007 approved' },
+        ],
+        // Catalog & Inventory filter states
+        filters: {
+          catalogSearch: '',
+          catalogCategory: 'ALL',
+          catalogLab: 'ALL',
+          catalogStatus: 'ALL',
+          inventorySearch: '',
+          inventoryStatus: 'ALL',
+          reportType: 'utilization',
+          reportFrom: '2026-11-01',
+          reportTo: '2026-12-31',
+        },
+      };
+    }
+
+    let appState = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const initial = getInitialState();
+          saveState(initial);
+          return initial;
+        }
+        return JSON.parse(raw);
+      } catch (err) {
+        console.error('Failed to load state from localStorage:', err);
+        return getInitialState();
+      }
+    }
+
+    function saveState(state = appState) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.error('Failed to persist state:', err);
+      }
+    }
+
+    function addAuditLog(action, detail) {
+      const actorUser = appState.users.find((u) => u.user_id === appState.currentUserId) || { full_name: 'System', role: appState.currentRole };
+      appState.auditLogs.unshift({
+        id: Date.now(),
+        timestamp: `${SYSTEM_TODAY} ${new Date().toTimeString().slice(0, 5)}`,
+        actor: `${actorUser.full_name} (${appState.currentRole})`,
+        action,
+        detail,
+      });
+      if (appState.auditLogs.length > 50) appState.auditLogs.pop();
+      saveState();
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const id = 'toast-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+      const styles = {
+        success: 'bg-slate-900 text-white border-emerald-500/60',
+        error: 'bg-rose-950 text-rose-100 border-rose-500/60',
+        warning: 'bg-amber-950 text-amber-100 border-amber-500/60',
+        info: 'bg-indigo-950 text-indigo-100 border-indigo-500/60',
+      };
+      const iconMap = {
+        success: 'check-circle-2',
+        error: 'alert-octagon',
+        warning: 'alert-triangle',
+        info: 'info',
+      };
+
+      const el = document.createElement('div');
+      el.id = id;
+      el.className = `pointer-events-auto flex items-start gap-2.5 px-4 py-3 rounded-2xl border shadow-xl text-xs font-medium transition-all duration-300 ${styles[type] || styles.info}`;
+      el.innerHTML = `
+        <i data-lucide="${iconMap[type] || 'info'}" class="w-4 h-4 shrink-0 mt-0.5 text-emerald-400"></i>
+        <span class="flex-1 leading-relaxed">${escapeHtml(message)}</span>
+      `;
+      container.appendChild(el);
+      lucide.createIcons();
+
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3600);
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatCurrency(num) {
+      return '₹' + Number(num || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    // =====================================================================
+    // ROLE SWITCHING & NAVIGATION (RBAC)
+    // =====================================================================
+    function switchRole(newRole) {
+      appState.currentRole = newRole;
+      const roleUserMap = {
+        ADMIN: 1,
+        LAB_ASSISTANT: 2,
+        STUDENT: 3,
+        FACULTY: 4,
+      };
+      if (roleUserMap[newRole]) {
+        appState.currentUserId = roleUserMap[newRole];
+      }
+
+      // If active route is not permitted for the new role, redirect to dashboard
+      const allowedNav = NAV_ITEMS.filter((n) => n.roles.includes(newRole));
+      if (!allowedNav.some((n) => n.id === appState.activeRoute)) {
+        appState.activeRoute = 'dashboard';
+      }
+
+      addAuditLog('ROLE_SWITCH', `Active session switched to ${newRole}`);
+      saveState();
+      renderApp();
+      showToast(`Switched active view to ${formatRoleLabel(newRole)}`, 'info');
+    }
+
+    function formatRoleLabel(role) {
+      const map = {
+        ADMIN: 'Administrator (Admin)',
+        LAB_ASSISTANT: 'Lab Technician / Assistant',
+        STUDENT: 'Student (Borrower)',
+        FACULTY: 'Faculty (Supervisor)',
+      };
+      return map[role] || role;
+    }
+
+    function navigateTo(routeId) {
+      const item = NAV_ITEMS.find((n) => n.id === routeId);
+      if (!item || !item.roles.includes(appState.currentRole)) {
+        showToast('Access denied for your current role (RBAC policy).', 'error');
+        return;
+      }
+      appState.activeRoute = routeId;
+      saveState();
+      closeMobileSidebar();
+      renderApp();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleMobileSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      const isClosed = sidebar.classList.contains('-translate-x-full');
+      if (isClosed) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function closeMobileSidebar() {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.add('hidden');
+    }
+
+    function renderChrome() {
+      const roleSelect = document.getElementById('role-switcher');
+      roleSelect.value = appState.currentRole;
+
+      const user = appState.users.find((u) => u.user_id === appState.currentUserId) || appState.users[0];
+      const initials = user.full_name
+        .split(' ')
+        .map((p) => p[0])
+        .slice(0, 2)
+        .join('')
+        .toUpperCase();
+
+      document.getElementById('sidebar-avatar').textContent = initials;
+      document.getElementById('sidebar-user-name').textContent = user.full_name;
+      document.getElementById('sidebar-role-badge').textContent = appState.currentRole;
+      document.getElementById('sidebar-user-dept').textContent = user.department || 'TMSL Lab';
+
+      const pendingCount = appState.transactions.filter((t) => t.status === 'PENDING').length;
+      const maintAlertCount = appState.equipment.filter((e) => {
+        const calSoon = e.calibration_due && daysBetween(SYSTEM_TODAY, e.calibration_due) <= 7;
+        return e.condition_status === 'UNDER_REPAIR' || e.condition_status === 'DAMAGED' || calSoon;
+      }).length;
+
+      const badgeValues = { pendingCount, maintAlertCount };
+
+      const navContainer = document.getElementById('nav-menu');
+      navContainer.innerHTML = NAV_ITEMS.filter((item) => item.roles.includes(appState.currentRole))
+        .map((item) => {
+          const isActive = appState.activeRoute === item.id;
+          const badgeNum = item.badgeKey ? badgeValues[item.badgeKey] : 0;
+          return `
+            <button
+              onclick="navigateTo('${item.id}')"
+              class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition-all duration-150 ${
+                isActive
+                  ? 'nav-active-gradient text-white font-semibold'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
+              }"
+            >
+              <span class="flex items-center gap-3 min-w-0">
+                <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}"></i>
+                <span class="truncate">${escapeHtml(item.label)}</span>
+              </span>
+              ${
+                badgeNum > 0
+                  ? `<span class="ml-2 text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                      isActive ? 'bg-white/25 text-white' : 'bg-indigo-600 text-white'
+                    }">${badgeNum}</span>`
+                  : ''
+              }
+            </button>
+          `;
+        })
+        .join('');
+
+      const meta = PAGE_META[appState.activeRoute] || PAGE_META.dashboard;
+      document.getElementById('page-title').textContent = meta.title;
+      document.getElementById('page-subtitle-badge').textContent = meta.badge;
+      document.getElementById('page-subtitle').textContent = meta.subtitle;
+    }
+
+    function renderApp() {
+      renderChrome();
+      const main = document.getElementById('main-content');
+      switch (appState.activeRoute) {
+        case 'dashboard':
+          main.innerHTML = renderDashboardView();
+          break;
+        case 'catalog':
+          main.innerHTML = renderCatalogView();
+          break;
+        case 'inventory':
+          main.innerHTML = renderInventoryView();
+          break;
+        case 'issue-return':
+          main.innerHTML = renderIssueReturnView();
+          break;
+        case 'maintenance':
+          main.innerHTML = renderMaintenanceView();
+          break;
+        case 'procurement':
+          main.innerHTML = renderProcurementView();
+          break;
+        case 'users':
+          main.innerHTML = renderUsersView();
+          break;
+        case 'reports':
+          main.innerHTML = renderReportsView();
+          break;
+        case 'auth':
+          main.innerHTML = renderAuthView();
+          break;
+        default:
+          main.innerHTML = renderDashboardView();
+      }
+      lucide.createIcons();
+    }
+
+    // =====================================================================
+    // HELPER COMPUTATIONS
+    // =====================================================================
+    function daysBetween(dateStrA, dateStrB) {
+      const a = new Date(dateStrA + 'T00:00:00');
+      const b = new Date(dateStrB + 'T00:00:00');
+      return Math.round((b - a) / (1000 * 60 * 60 * 24));
+    }
+
+    function getStatusBadge(status) {
+      const map = {
+        GOOD: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        AVAILABLE: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        UNDER_REPAIR: 'bg-amber-50 text-amber-800 border-amber-200',
+        DAMAGED: 'bg-rose-50 text-rose-700 border-rose-200',
+        RETIRED: 'bg-slate-100 text-slate-600 border-slate-300',
+        PENDING: 'bg-amber-50 text-amber-800 border-amber-200',
+        ISSUED: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        RETURNED: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        OVERDUE: 'bg-rose-50 text-rose-700 border-rose-200',
+        REJECTED: 'bg-slate-100 text-slate-600 border-slate-200',
+        REQUESTED: 'bg-sky-50 text-sky-700 border-sky-200',
+        APPROVED: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        ORDERED: 'bg-amber-50 text-amber-800 border-amber-200',
+        DELIVERED: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        OPEN: 'bg-rose-50 text-rose-700 border-rose-200',
+        SCHEDULED: 'bg-cyan-50 text-cyan-700 border-cyan-200',
+        COMPLETED: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      };
+      const cls = map[status] || 'bg-slate-100 text-slate-700 border-slate-200';
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${cls}">${escapeHtml(status)}</span>`;
+    }
+
+    function getUserName(userId) {
+      const u = appState.users.find((x) => x.user_id === Number(userId));
+      return u ? u.full_name : `User #${userId}`;
+    }
+
+    function getEquipmentById(eqId) {
+      return appState.equipment.find((e) => e.equipment_id === Number(eqId));
+    }
+
+    // =====================================================================
+    // 1. ROLE DASHBOARD VIEW
+    // =====================================================================
+    function renderDashboardView() {
+      const activeEquip = appState.equipment.filter((e) => e.condition_status !== 'RETIRED');
+      const totalAssets = activeEquip.reduce((sum, e) => sum + Number(e.quantity_total || 0), 0);
+      const availableUnits = activeEquip.reduce((sum, e) => sum + Number(e.quantity_available || 0), 0);
+      const availPct = totalAssets > 0 ? Math.round((availableUnits / totalAssets) * 100) : 0;
+
+      const activeLoans = appState.transactions.filter((t) => t.status === 'ISSUED' || t.status === 'OVERDUE');
+      const overdueCount = appState.transactions.filter((t) => t.status === 'OVERDUE').length;
+      const pendingRequests = appState.transactions.filter((t) => t.status === 'PENDING').length;
+
+      const repairOrCalDue = appState.equipment.filter((e) => {
+        const calDays = e.calibration_due ? daysBetween(SYSTEM_TODAY, e.calibration_due) : 999;
+        return e.condition_status === 'UNDER_REPAIR' || e.condition_status === 'DAMAGED' || calDays <= 7;
+      }).length;
+
+      const currentUser = appState.users.find((u) => u.user_id === appState.currentUserId) || appState.users[0];
+
+      // Build compliance & calibration/overdue alerts
+      const alerts = [];
+      appState.transactions
+        .filter((t) => t.status === 'OVERDUE')
+        .forEach((t) => {
+          const eq = getEquipmentById(t.equipment_id);
+          alerts.push({
+            severity: 'rose',
+            title: `Overdue Return: ${eq ? eq.asset_code : 'Asset'} (${eq ? eq.name : ''})`,
+            desc: `Borrowed by ${getUserName(t.user_id)} • Due ${t.due_date} • Fine accrued: ${formatCurrency(t.fine_amount)}`,
+            actionLabel: 'Process Return',
+            actionRoute: 'issue-return',
+          });
+        });
+
+      appState.equipment.forEach((e) => {
+        const calDays = e.calibration_due ? daysBetween(SYSTEM_TODAY, e.calibration_due) : 999;
+        if (e.condition_status === 'UNDER_REPAIR' || e.condition_status === 'DAMAGED') {
+          alerts.push({
+            severity: 'amber',
+            title: `${e.condition_status}: ${e.asset_code} — ${e.name}`,
+            desc: `${e.lab_name || 'Lab'} • ${e.fault_notes || 'Blocked from circulation until serviced.'}`,
+            actionLabel: 'Open Maintenance',
+            actionRoute: 'maintenance',
+          });
+        } else if (calDays <= 7) {
+          alerts.push({
+            severity: 'amber',
+            title: `Calibration ${calDays < 0 ? 'Overdue' : `Due in ${calDays}d`}: ${e.asset_code}`,
+            desc: `${e.name} • Calibration date: ${e.calibration_due}`,
+            actionLabel: 'Schedule Cal',
+            actionRoute: 'maintenance',
+          });
+        }
+      });
+
+      return `
+        <!-- Welcome Banner -->
+        <section class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+              <span class="px-2.5 py-1 rounded-md bg-teal-50 text-teal-700 border border-teal-200 tracking-wide uppercase">
+                Computer Science &amp; Engg. • TMSL
+              </span>
+              <span class="text-slate-400">Dec 01, 2026</span>
+              <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">${escapeHtml(formatRoleLabel(appState.currentRole))}</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">
+              Welcome back, ${escapeHtml(currentUser.full_name)}
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl">
+              Monitor real-time lab asset inventory, approve borrow requests, enforce condition checks, and track calibration compliance.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button onclick="navigateTo('catalog')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition shadow-sm">
+              <i data-lucide="search" class="w-4 h-4"></i>
+              <span>Browse &amp; Reserve Gear</span>
+            </button>
+            ${
+              appState.currentRole === 'ADMIN' || appState.currentRole === 'LAB_ASSISTANT'
+                ? `<button onclick="navigateTo('issue-return')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 transition shadow-sm">
+                    <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+                    <span>Review Requests (${pendingRequests})</span>
+                  </button>`
+                : `<button onclick="navigateTo('issue-return')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 transition">
+                    <i data-lucide="package-check" class="w-4 h-4"></i>
+                    <span>My Loans &amp; Requests</span>
+                  </button>`
+            }
+          </div>
+        </section>
+
+        <!-- 5 KPI Telemetry Cards -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+          <div onclick="navigateTo('inventory')" class="cursor-pointer bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs hover:border-indigo-300 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Assets</span>
+              <div class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+                <i data-lucide="boxes" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="mt-3 flex items-baseline gap-1.5">
+              <span class="text-3xl font-extrabold text-slate-900">${totalAssets}</span>
+              <span class="text-xs font-medium text-slate-500">units</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1.5">${activeEquip.length} active instrument models</p>
+          </div>
+
+          <div onclick="navigateTo('catalog')" class="cursor-pointer bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs hover:border-emerald-300 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Available Units</span>
+              <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="mt-3 flex items-baseline gap-1.5">
+              <span class="text-3xl font-extrabold text-emerald-600">${availableUnits}</span>
+              <span class="text-xs font-semibold text-emerald-700">ready</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1.5">${availPct}% fleet availability</p>
+          </div>
+
+          <div onclick="navigateTo('issue-return')" class="cursor-pointer bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs hover:border-cyan-300 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Active Loans</span>
+              <div class="w-8 h-8 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center">
+                <i data-lucide="repeat" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="mt-3 flex items-baseline gap-1.5">
+              <span class="text-3xl font-extrabold text-slate-900">${activeLoans.length}</span>
+              <span class="text-xs font-medium text-slate-500">checked out</span>
+            </div>
+            <p class="text-xs ${overdueCount > 0 ? 'text-rose-600 font-semibold' : 'text-slate-500'} mt-1.5">
+              ${overdueCount} overdue return(s)
+            </p>
+          </div>
+
+          <div onclick="navigateTo('issue-return')" class="cursor-pointer bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs hover:border-indigo-300 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Pending Requests</span>
+              <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                <i data-lucide="hourglass" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="mt-3 flex items-baseline gap-1.5">
+              <span class="text-3xl font-extrabold text-indigo-600">${pendingRequests}</span>
+              <span class="text-xs font-medium text-slate-500">queued</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1.5">Awaiting technician sign-off</p>
+          </div>
+
+          <div onclick="navigateTo('maintenance')" class="cursor-pointer bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs hover:border-amber-300 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Repair / Cal Due</span>
+              <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="mt-3 flex items-baseline gap-1.5">
+              <span class="text-3xl font-extrabold text-amber-600">${repairOrCalDue}</span>
+              <span class="text-xs font-medium text-slate-500">flagged</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1.5">Preventive &amp; fault alerts</p>
+          </div>
+        </section>
+
+        <!-- Two-Column Lower Section: Automated Compliance Alerts + Live Audit Trail -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Automated Compliance & Overdue Alerts -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2">
+                <i data-lucide="bell-ring" class="w-5 h-5 text-amber-500"></i>
+                <h3 class="font-bold text-slate-900 text-base">Automated Compliance &amp; Overdue Alerts</h3>
+              </div>
+              <span class="text-[11px] font-semibold text-slate-400">SRS Sec 2.3 &amp; 3.2.3</span>
+            </div>
+
+            <div class="space-y-3 flex-1">
+              ${
+                alerts.length === 0
+                  ? `<div class="p-6 rounded-xl bg-emerald-50/70 border border-emerald-200 text-center text-xs text-emerald-800 font-medium">
+                      All instruments calibrated and all loans returned on schedule.
+                    </div>`
+                  : alerts
+                      .slice(0, 5)
+                      .map(
+                        (a) => `
+                  <div class="p-3.5 rounded-xl border ${
+                    a.severity === 'rose'
+                      ? 'bg-rose-50/60 border-rose-200/90'
+                      : 'bg-amber-50/60 border-amber-200/90'
+                  } flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                      <p class="text-xs sm:text-sm font-bold text-slate-900 truncate">${escapeHtml(a.title)}</p>
+                      <p class="text-xs text-slate-600 mt-0.5">${escapeHtml(a.desc)}</p>
+                    </div>
+                    <button onclick="navigateTo('${a.actionRoute}')" class="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 shadow-2xs transition">
+                      ${escapeHtml(a.actionLabel)}
+                    </button>
+                  </div>
+                `
+                      )
+                      .join('')
+              }
+            </div>
+          </div>
+
+          <!-- Recent Laboratory Audit Trail -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2">
+                <i data-lucide="activity" class="w-5 h-5 text-indigo-600"></i>
+                <h3 class="font-bold text-slate-900 text-base">Recent Laboratory Audit Trail</h3>
+              </div>
+              <span class="text-[11px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">Live Log</span>
+            </div>
+
+            <div class="divide-y divide-slate-100">
+              ${appState.auditLogs
+                .slice(0, 6)
+                .map(
+                  (log) => `
+                <div class="py-2.5 flex items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">${escapeHtml(log.action)}</span>
+                      <span class="text-[11px] text-slate-400 font-mono">${escapeHtml(log.timestamp)}</span>
+                    </div>
+                    <p class="text-xs font-medium text-slate-800 mt-1">${escapeHtml(log.detail)}</p>
+                    <p class="text-[11px] text-slate-500">By ${escapeHtml(log.actor)}</p>
+                  </div>
+                </div>
+              `
+                )
+                .join('')}
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    // =====================================================================
+    // 2. EQUIPMENT CATALOG VIEW (Search, Filters, Slot Reservation / Borrow)
+    // =====================================================================
+    function renderCatalogView() {
+      const categories = ['ALL', ...new Set(appState.equipment.map((e) => e.category).filter(Boolean))];
+      const labs = ['ALL', ...new Set(appState.equipment.map((e) => e.lab_name).filter(Boolean))];
+
+      const filtered = appState.equipment.filter((item) => {
+        const q = (appState.filters.catalogSearch || '').trim().toLowerCase();
+        const matchesQuery =
+          !q ||
+          item.name.toLowerCase().includes(q) ||
+          item.asset_code.toLowerCase().includes(q) ||
+          (item.category || '').toLowerCase().includes(q);
+
+        const matchesCat = appState.filters.catalogCategory === 'ALL' || item.category === appState.filters.catalogCategory;
+        const matchesLab = appState.filters.catalogLab === 'ALL' || item.lab_name === appState.filters.catalogLab;
+
+        let matchesStatus = true;
+        if (appState.filters.catalogStatus === 'AVAILABLE') {
+          matchesStatus = item.condition_status === 'GOOD' && item.quantity_available > 0;
+        } else if (appState.filters.catalogStatus === 'UNAVAILABLE') {
+          matchesStatus = item.condition_status !== 'GOOD' || item.quantity_available <= 0;
+        }
+        return matchesQuery && matchesCat && matchesLab && matchesStatus;
+      });
+
+      return `
+        <!-- Search & Filter Bar -->
+        <section class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="relative lg:col-span-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input
+                type="text"
+                value="${escapeHtml(appState.filters.catalogSearch)}"
+                oninput="updateCatalogFilter('catalogSearch', this.value)"
+                placeholder="Search name or asset_code (LAB-OSC-001)..."
+                class="w-full pl-10 pr-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div>
+              <select onchange="updateCatalogFilter('catalogCategory', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                ${categories.map((c) => `<option value="${escapeHtml(c)}" ${appState.filters.catalogCategory === c ? 'selected' : ''}>${c === 'ALL' ? 'All Categories' : escapeHtml(c)}</option>`).join('')}
+              </select>
+            </div>
+
+            <div>
+              <select onchange="updateCatalogFilter('catalogLab', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                ${labs.map((l) => `<option value="${escapeHtml(l)}" ${appState.filters.catalogLab === l ? 'selected' : ''}>${l === 'ALL' ? 'All Laboratories' : escapeHtml(l)}</option>`).join('')}
+              </select>
+            </div>
+
+            <div>
+              <select onchange="updateCatalogFilter('catalogStatus', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="ALL" ${appState.filters.catalogStatus === 'ALL' ? 'selected' : ''}>All Availability</option>
+                <option value="AVAILABLE" ${appState.filters.catalogStatus === 'AVAILABLE' ? 'selected' : ''}>Available to Book</option>
+                <option value="UNAVAILABLE" ${appState.filters.catalogStatus === 'UNAVAILABLE' ? 'selected' : ''}>Unavailable / Repair / Retired</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs text-slate-500 pt-1 border-t border-slate-100">
+            <span>Showing <strong class="text-slate-800">${filtered.length}</strong> of ${appState.equipment.length} catalog records</span>
+            <button onclick="resetCatalogFilters()" class="text-indigo-600 hover:underline font-semibold">Reset Filters</button>
+          </div>
+        </section>
+
+        <!-- Catalog Cards Grid -->
+        <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+          ${
+            filtered.length === 0
+              ? `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">
+                  No laboratory equipment matches your search criteria.
+                </div>`
+              : filtered
+                  .map((item) => {
+                    const canBorrow = item.condition_status === 'GOOD' && item.quantity_available > 0;
+                    const blockReason =
+                      item.condition_status === 'RETIRED'
+                        ? 'Decommissioned / Retired'
+                        : item.condition_status === 'UNDER_REPAIR'
+                        ? 'Blocked: Under Repair'
+                        : item.condition_status === 'DAMAGED'
+                        ? 'Blocked: Damaged Unit'
+                        : item.quantity_available <= 0
+                        ? 'No Units Available'
+                        : '';
+
+                    return `
+                <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs flex flex-col justify-between hover:border-indigo-200 transition">
+                  <div>
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-mono text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-100">
+                        ${escapeHtml(item.asset_code)}
+                      </span>
+                      ${getStatusBadge(item.condition_status)}
+                    </div>
+
+                    <h3 class="font-bold text-slate-900 text-base mt-3">${escapeHtml(item.name)}</h3>
+                    <p class="text-xs text-slate-500 mt-1 flex items-center gap-1.5">
+                      <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i>
+                      <span>${escapeHtml(item.lab_name || 'Main Lab')} • <strong class="text-slate-700">${escapeHtml(item.category)}</strong></span>
+                    </p>
+
+                    ${
+                      item.fault_notes
+                        ? `<div class="mt-3 p-2.5 rounded-xl bg-rose-50/80 border border-rose-200 text-xs text-rose-800">
+                            <strong>Note:</strong> ${escapeHtml(item.fault_notes)}
+                          </div>`
+                        : ''
+                    }
+                  </div>
+
+                  <div class="mt-4 pt-3.5 border-t border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between text-xs">
+                      <span class="text-slate-500">Stock Available:</span>
+                      <span class="font-bold ${item.quantity_available > 0 && item.condition_status === 'GOOD' ? 'text-emerald-600' : 'text-slate-700'}">
+                        ${item.quantity_available} / ${item.quantity_total} units
+                      </span>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-slate-500">
+                      <span>Calibration Due: <strong class="text-slate-700">${escapeHtml(item.calibration_due || 'N/A')}</strong></span>
+                      <span>Service: ${escapeHtml(item.next_service_due || 'N/A')}</span>
+                    </div>
+
+                    ${
+                      canBorrow
+                        ? `<button onclick="openBorrowModal(${item.equipment_id})" class="w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition flex items-center justify-center gap-1.5 shadow-2xs">
+                            <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                            <span>Reserve Slot / Request Issue</span>
+                          </button>`
+                        : `<button disabled class="w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-slate-400 bg-slate-100 border border-slate-200 cursor-not-allowed">
+                            ${escapeHtml(blockReason)}
+                          </button>`
+                    }
+                  </div>
+                </div>
+              `;
+                  })
+                  .join('')
+          }
+        </section>
+      `;
+    }
+
+    function updateCatalogFilter(key, val) {
+      appState.filters[key] = val;
+      saveState();
+      renderApp();
+    }
+
+    function resetCatalogFilters() {
+      appState.filters.catalogSearch = '';
+      appState.filters.catalogCategory = 'ALL';
+      appState.filters.catalogLab = 'ALL';
+      appState.filters.catalogStatus = 'ALL';
+      saveState();
+      renderApp();
+    }
+
+    // Borrow / Slot Reservation Modal Handlers
+    function openBorrowModal(equipmentId) {
+      const eq = getEquipmentById(equipmentId);
+      if (!eq) return;
+      document.getElementById('borrow-equipment-id').value = eq.equipment_id;
+      document.getElementById('borrow-asset-code').textContent = eq.asset_code;
+      document.getElementById('borrow-asset-name').textContent = eq.name;
+      document.getElementById('borrow-asset-lab').textContent = `${eq.lab_name} • ${eq.category}`;
+      document.getElementById('borrow-avail-badge').textContent = `${eq.quantity_available} available`;
+      document.getElementById('borrow-quantity').max = eq.quantity_available;
+      document.getElementById('borrow-quantity').value = 1;
+      document.getElementById('borrow-due-date').min = SYSTEM_TODAY;
+      document.getElementById('borrow-due-date').value = '2026-12-08';
+      document.getElementById('borrow-purpose').value = '';
+      document.getElementById('borrow-error-box').classList.add('hidden');
+
+      const modal = document.getElementById('borrow-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeBorrowModal() {
+      const modal = document.getElementById('borrow-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function submitBorrowRequest(e) {
+      e.preventDefault();
+      const eqId = Number(document.getElementById('borrow-equipment-id').value);
+      const qty = Number(document.getElementById('borrow-quantity').value);
+      const dueDate = document.getElementById('borrow-due-date').value;
+      const purpose = document.getElementById('borrow-purpose').value.trim();
+      const errBox = document.getElementById('borrow-error-box');
+
+      const eq = getEquipmentById(eqId);
+      if (!eq) return;
+
+      // Validation checks per SRS 3.3.1 & Test Cases TC-SR-05, TC-SR-06, TC-SR-07
+      if (eq.condition_status !== 'GOOD') {
+        errBox.textContent = `Cannot reserve ${eq.asset_code}: instrument status is ${eq.condition_status}.`;
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (qty < 1 || qty > eq.quantity_available) {
+        errBox.textContent = `Requested quantity (${qty}) exceeds currently available units (${eq.quantity_available}).`;
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (!dueDate || daysBetween(SYSTEM_TODAY, dueDate) < 0) {
+        errBox.textContent = 'Return / due date cannot be in the past (TC-SR-07).';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const nextTxnId = Math.max(100, ...appState.transactions.map((t) => t.transaction_id)) + 1;
+      appState.transactions.unshift({
+        transaction_id: nextTxnId,
+        user_id: appState.currentUserId,
+        equipment_id: eq.equipment_id,
+        approved_by: null,
+        quantity: qty,
+        request_date: SYSTEM_TODAY,
+        issue_date: null,
+        due_date: dueDate,
+        return_date: null,
+        status: 'PENDING',
+        return_condition: null,
+        fine_amount: 0,
+        purpose: purpose || 'Laboratory session',
+      });
+
+      addAuditLog('BORROW_REQUEST_CREATED', `TXN-${nextTxnId} submitted for ${qty}x ${eq.asset_code} (Due ${dueDate})`);
+      saveState();
+      closeBorrowModal();
+      renderApp();
+      showToast(`Borrow request TXN-${nextTxnId} submitted for ${eq.asset_code}.`, 'success');
+    }
+
+    // =====================================================================
+    // 3. INVENTORY MANAGEMENT VIEW (Register, Update, Retire / Decommission)
+    // =====================================================================
+    function renderInventoryView() {
+      const canManage = appState.currentRole === 'ADMIN' || appState.currentRole === 'LAB_ASSISTANT';
+      const filtered = appState.equipment.filter((item) => {
+        const q = (appState.filters.inventorySearch || '').trim().toLowerCase();
+        const matchesQ =
+          !q ||
+          item.asset_code.toLowerCase().includes(q) ||
+          item.name.toLowerCase().includes(q) ||
+          (item.lab_name || '').toLowerCase().includes(q);
+        const matchesStatus = appState.filters.inventoryStatus === 'ALL' || item.condition_status === appState.filters.inventoryStatus;
+        return matchesQ && matchesStatus;
+      });
+
+      return `
+        <!-- Register New Equipment Form (Data Store D2) -->
+        ${
+          canManage
+            ? `<section class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs">
+                <div class="flex items-center justify-between mb-4">
+                  <div>
+                    <h2 class="text-base font-bold text-slate-900">Register New Laboratory Equipment</h2>
+                    <p class="text-xs text-slate-500">Enforces unique <code class="font-mono text-indigo-600">asset_code</code> validation (SRS 3.2.1 &amp; TC-EQ-02)</p>
+                  </div>
+                  <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200">Table D2: equipment</span>
+                </div>
+
+                <form onsubmit="handleAddEquipment(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Asset Code (Unique ID) *</label>
+                    <input id="new-asset-code" type="text" required placeholder="e.g., LAB-FUNC-019" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Equipment Name *</label>
+                    <input id="new-eq-name" type="text" required placeholder="e.g., Arbitrary Function Generator" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Category *</label>
+                    <input id="new-eq-category" type="text" required placeholder="e.g., Electronics" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Laboratory Room *</label>
+                    <input id="new-eq-lab" type="text" required placeholder="e.g., Electronics Lab 102" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Total Quantity *</label>
+                    <input id="new-eq-qty" type="number" min="1" value="4" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Next Service Due</label>
+                    <input id="new-eq-service" type="date" value="2027-06-01" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Calibration Due Date</label>
+                    <input id="new-eq-cal" type="date" value="2027-03-01" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  </div>
+                  <div class="flex items-end">
+                    <button type="submit" class="w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition flex items-center justify-center gap-1.5 shadow-xs">
+                      <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                      <span>Register Asset</span>
+                    </button>
+                  </div>
+                </form>
+              </section>`
+            : ''
+        }
+
+        <!-- Master Equipment Table -->
+        <section class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h3 class="font-bold text-slate-900 text-base">Master Equipment Inventory (${filtered.length})</h3>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <input
+                type="text"
+                value="${escapeHtml(appState.filters.inventorySearch)}"
+                oninput="updateInventoryFilter('inventorySearch', this.value)"
+                placeholder="Filter by code, name, lab..."
+                class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+              <select onchange="updateInventoryFilter('inventoryStatus', this.value)" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="ALL" ${appState.filters.inventoryStatus === 'ALL' ? 'selected' : ''}>All Statuses</option>
+                <option value="GOOD" ${appState.filters.inventoryStatus === 'GOOD' ? 'selected' : ''}>GOOD</option>
+                <option value="UNDER_REPAIR" ${appState.filters.inventoryStatus === 'UNDER_REPAIR' ? 'selected' : ''}>UNDER_REPAIR</option>
+                <option value="DAMAGED" ${appState.filters.inventoryStatus === 'DAMAGED' ? 'selected' : ''}>DAMAGED</option>
+                <option value="RETIRED" ${appState.filters.inventoryStatus === 'RETIRED' ? 'selected' : ''}>RETIRED</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/70">
+                  <th class="py-3 px-3 rounded-tl-xl">Asset Code</th>
+                  <th class="py-3 px-3">Instrument &amp; Category</th>
+                  <th class="py-3 px-3">Lab Location</th>
+                  <th class="py-3 px-3">Avail / Total</th>
+                  <th class="py-3 px-3">Condition</th>
+                  <th class="py-3 px-3">Cal Due</th>
+                  <th class="py-3 px-3 rounded-tr-xl text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${filtered
+                  .map(
+                    (item) => `
+                  <tr class="hover:bg-slate-50/80 transition">
+                    <td class="py-3 px-3 font-mono font-bold text-indigo-700 whitespace-nowrap">${escapeHtml(item.asset_code)}</td>
+                    <td class="py-3 px-3">
+                      <p class="font-semibold text-slate-900">${escapeHtml(item.name)}</p>
+                      <p class="text-xs text-slate-500">${escapeHtml(item.category)}</p>
+                    </td>
+                    <td class="py-3 px-3 text-slate-700 whitespace-nowrap">${escapeHtml(item.lab_name || '-')}</td>
+                    <td class="py-3 px-3 font-semibold whitespace-nowrap">
+                      <span class="${item.quantity_available > 0 && item.condition_status === 'GOOD' ? 'text-emerald-600' : 'text-slate-700'}">${item.quantity_available}</span>
+                      <span class="text-slate-400">/ ${item.quantity_total}</span>
+                    </td>
+                    <td class="py-3 px-3 whitespace-nowrap">${getStatusBadge(item.condition_status)}</td>
+                    <td class="py-3 px-3 text-xs font-mono text-slate-600 whitespace-nowrap">${escapeHtml(item.calibration_due || '-')}</td>
+                    <td class="py-3 px-3 text-right whitespace-nowrap space-x-1.5">
+                      ${
+                        canManage && item.condition_status !== 'RETIRED'
+                          ? `<button onclick="quickAdjustStock(${item.equipment_id}, 1)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200" title="Add 1 unit">+1 Unit</button>
+                             <button onclick="retireEquipment(${item.equipment_id})" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200 hover:border-rose-200">Retire</button>`
+                          : `<span class="text-xs text-slate-400 italic">${item.condition_status === 'RETIRED' ? 'Archived' : 'View Only'}</span>`
+                      }
+                    </td>
+                  </tr>
+                `
+                  )
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    }
+
+    function updateInventoryFilter(key, val) {
+      appState.filters[key] = val;
+      saveState();
+      renderApp();
+    }
+
+    function handleAddEquipment(e) {
+      e.preventDefault();
+      if (appState.currentRole !== 'ADMIN' && appState.currentRole !== 'LAB_ASSISTANT') {
+        showToast('Unauthorized: Only Admin or Lab Assistant can register equipment.', 'error');
+        return;
+      }
+
+      const assetCode = document.getElementById('new-asset-code').value.trim().toUpperCase();
+      const name = document.getElementById('new-eq-name').value.trim();
+      const category = document.getElementById('new-eq-category').value.trim();
+      const labName = document.getElementById('new-eq-lab').value.trim();
+      const qty = Math.max(1, Number(document.getElementById('new-eq-qty').value));
+      const serviceDue = document.getElementById('new-eq-service').value || '2027-06-01';
+      const calDue = document.getElementById('new-eq-cal').value || '2027-03-01';
+
+      // Duplicate asset_code check per SRS 3.3.1 & TC-EQ-02
+      const duplicate = appState.equipment.some((item) => item.asset_code.toUpperCase() === assetCode);
+      if (duplicate) {
+        showToast(`Duplicate Asset Code "${assetCode}" rejected! Each item requires a unique ID.`, 'error');
+        return;
+      }
+
+      const nextId = Math.max(0, ...appState.equipment.map((x) => x.equipment_id)) + 1;
+      appState.equipment.unshift({
+        equipment_id: nextId,
+        asset_code: assetCode,
+        name,
+        category,
+        lab_name: labName,
+        quantity_total: qty,
+        quantity_available: qty,
+        condition_status: 'GOOD',
+        fault_notes: '',
+        last_service_date: SYSTEM_TODAY,
+        next_service_due: serviceDue,
+        calibration_due: calDue,
+      });
+
+      addAuditLog('EQUIPMENT_REGISTERED', `Added ${qty}x ${assetCode} (${name}) in ${labName}`);
+      saveState();
+      renderApp();
+      showToast(`Registered ${assetCode} (${name}) in inventory.`, 'success');
+    }
+
+    function quickAdjustStock(eqId, delta) {
+      const eq = getEquipmentById(eqId);
+      if (!eq) return;
+      eq.quantity_total += delta;
+      eq.quantity_available += delta;
+      addAuditLog('STOCK_INCREMENTED', `Added +${delta} unit to ${eq.asset_code} (Total: ${eq.quantity_total})`);
+      saveState();
+      renderApp();
+      showToast(`Incremented ${eq.asset_code} stock by +${delta}.`, 'success');
+    }
+
+    // Retire / Decommission while preserving historical records (Survey Q10 & TC-EQ-04)
+    function retireEquipment(eqId) {
+      const eq = getEquipmentById(eqId);
+      if (!eq) return;
+      const activeLoansForItem = appState.transactions.some(
+        (t) => t.equipment_id === eqId && (t.status === 'ISSUED' || t.status === 'OVERDUE')
+      );
+      if (activeLoansForItem) {
+        showToast(`Cannot retire ${eq.asset_code} while active or overdue loans exist.`, 'warning');
+        return;
+      }
+
+      eq.condition_status = 'RETIRED';
+      eq.quantity_available = 0;
+      eq.fault_notes = eq.fault_notes || `Retired on ${SYSTEM_TODAY}; historical logs preserved.`;
+      addAuditLog('EQUIPMENT_RETIRED', `Decommissioned ${eq.asset_code} (${eq.name}) — history archived`);
+      saveState();
+      renderApp();
+      showToast(`${eq.asset_code} marked RETIRED; historical records preserved.`, 'info');
+    }
+
+    // =====================================================================
+    // 4. ISSUE, RETURN & FINES VIEW (DFD 3.0 - 3.4)
+    // =====================================================================
+    function renderIssueReturnView() {
+      const isStaff = appState.currentRole === 'ADMIN' || appState.currentRole === 'LAB_ASSISTANT';
+      const visibleTxns = isStaff
+        ? appState.transactions
+        : appState.transactions.filter((t) => t.user_id === appState.currentUserId);
+
+      const pendingList = visibleTxns.filter((t) => t.status === 'PENDING');
+      const activeOrHistoryList = visibleTxns.filter((t) => t.status !== 'PENDING');
+
+      return `
+        <!-- Pending Requests Queue (Process 3.1 & 3.2) -->
+        <section class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Pending Borrow &amp; Issue Requests (${pendingList.length})</h2>
+              <p class="text-xs text-slate-500">Process 3.2 — Lab staff verify stock &amp; approve/reject requests</p>
+            </div>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200">DFD 3.2</span>
+          </div>
+
+          ${
+            pendingList.length === 0
+              ? `<p class="text-xs text-slate-500 py-4 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">No pending borrow requests in queue.</p>`
+              : `<div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                    <thead>
+                      <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/70">
+                        <th class="py-2.5 px-3">TXN ID</th>
+                        <th class="py-2.5 px-3">Requester</th>
+                        <th class="py-2.5 px-3">Equipment</th>
+                        <th class="py-2.5 px-3">Qty</th>
+                        <th class="py-2.5 px-3">Due Date</th>
+                        <th class="py-2.5 px-3">Purpose</th>
+                        <th class="py-2.5 px-3 text-right">Decision</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      ${pendingList
+                        .map((t) => {
+                          const eq = getEquipmentById(t.equipment_id);
+                          return `
+                          <tr class="hover:bg-slate-50/80">
+                            <td class="py-3 px-3 font-mono font-bold text-slate-700">#${t.transaction_id}</td>
+                            <td class="py-3 px-3 font-medium text-slate-900">${escapeHtml(getUserName(t.user_id))}</td>
+                            <td class="py-3 px-3">
+                              <span class="font-mono text-xs font-bold text-indigo-700">${escapeHtml(eq ? eq.asset_code : '')}</span>
+                              <span class="text-slate-800 ml-1">${escapeHtml(eq ? eq.name : 'Item')}</span>
+                            </td>
+                            <td class="py-3 px-3 font-semibold">${t.quantity}</td>
+                            <td class="py-3 px-3 font-mono text-xs">${escapeHtml(t.due_date || '-')}</td>
+                            <td class="py-3 px-3 text-xs text-slate-600 max-w-xs truncate">${escapeHtml(t.purpose || '-')}</td>
+                            <td class="py-3 px-3 text-right whitespace-nowrap space-x-1.5">
+                              ${
+                                isStaff
+                                  ? `<button onclick="approveIssueRequest(${t.transaction_id})" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition">Approve &amp; Issue</button>
+                                     <button onclick="rejectIssueRequest(${t.transaction_id})" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition">Reject</button>`
+                                  : `<span class="text-xs font-medium text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">Awaiting Staff Approval</span>`
+                              }
+                            </td>
+                          </tr>
+                        `;
+                        })
+                        .join('')}
+                    </tbody>
+                  </table>
+                </div>`
+          }
+        </section>
+
+        <!-- Active Loans, Overdue & Return History (Process 3.3 & 3.4) -->
+        <section class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Issued, Overdue &amp; Returned Transactions (${activeOrHistoryList.length})</h3>
+              <p class="text-xs text-slate-500">Late fine rule: ${formatCurrency(LATE_FINE_PER_DAY)}/day overdue • Damage assessment: ${formatCurrency(DAMAGE_FINE_PER_UNIT)}/unit</p>
+            </div>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200">Table D3: transactions</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/70">
+                  <th class="py-2.5 px-3">TXN</th>
+                  <th class="py-2.5 px-3">Borrower</th>
+                  <th class="py-2.5 px-3">Asset</th>
+                  <th class="py-2.5 px-3">Issued / Due</th>
+                  <th class="py-2.5 px-3">Status</th>
+                  <th class="py-2.5 px-3">Fine</th>
+                  <th class="py-2.5 px-3 text-right">Return Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${activeOrHistoryList
+                  .map((t) => {
+                    const eq = getEquipmentById(t.equipment_id);
+                    const canReturn = isStaff && (t.status === 'ISSUED' || t.status === 'OVERDUE');
+                    return `
+                    <tr class="hover:bg-slate-50/80">
+                      <td class="py-3 px-3 font-mono font-bold text-slate-700">#${t.transaction_id}</td>
+                      <td class="py-3 px-3 font-medium text-slate-900">${escapeHtml(getUserName(t.user_id))}</td>
+                      <td class="py-3 px-3">
+                        <span class="font-mono text-xs font-bold text-indigo-700">${escapeHtml(eq ? eq.asset_code : '')}</span>
+                        <span class="text-slate-700 ml-1">(${t.quantity}x)</span>
+                      </td>
+                      <td class="py-3 px-3 text-xs font-mono text-slate-600">
+                        <div>Out: ${escapeHtml(t.issue_date || '-')}</div>
+                        <div>Due: ${escapeHtml(t.due_date || '-')}</div>
+                      </td>
+                      <td class="py-3 px-3">${getStatusBadge(t.status)}</td>
+                      <td class="py-3 px-3 font-semibold ${t.fine_amount > 0 ? 'text-rose-600' : 'text-slate-600'}">
+                        ${formatCurrency(t.fine_amount)}
+                      </td>
+                      <td class="py-3 px-3 text-right whitespace-nowrap">
+                        ${
+                          canReturn
+                            ? `<button onclick="openReturnModal(${t.transaction_id})" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 transition">Process Return</button>`
+                            : t.return_date
+                            ? `<span class="text-xs text-slate-500">Returned ${escapeHtml(t.return_date)} (${escapeHtml(t.return_condition || 'OK')})</span>`
+                            : `<span class="text-xs text-slate-400">—</span>`
+                        }
+                      </td>
+                    </tr>
+                  `;
+                  })
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    }
+
+    function approveIssueRequest(txnId) {
+      if (appState.currentRole !== 'ADMIN' && appState.currentRole !== 'LAB_ASSISTANT') {
+        showToast('Only Lab Assistants or Admins can approve issue requests.', 'error');
+        return;
+      }
+      const txn = appState.transactions.find((t) => t.transaction_id === txnId);
+      if (!txn) return;
+      const eq = getEquipmentById(txn.equipment_id);
+      if (!eq || eq.condition_status !== 'GOOD' || eq.quantity_available < txn.quantity) {
+        showToast('Insufficient available stock or item not in GOOD condition.', 'error');
+        return;
+      }
+
+      eq.quantity_available -= txn.quantity;
+      txn.status = 'ISSUED';
+      txn.issue_date = SYSTEM_TODAY;
+      txn.approved_by = appState.currentUserId;
+
+      addAuditLog('EQUIPMENT_ISSUED', `TXN-${txn.transaction_id} approved: ${txn.quantity}x ${eq.asset_code} issued to ${getUserName(txn.user_id)}`);
+      saveState();
+      renderApp();
+      showToast(`Issued ${txn.quantity}x ${eq.asset_code} (TXN-${txn.transaction_id}).`, 'success');
+    }
+
+    function rejectIssueRequest(txnId) {
+      if (appState.currentRole !== 'ADMIN' && appState.currentRole !== 'LAB_ASSISTANT') {
+        showToast('Only Lab Assistants or Admins can reject requests.', 'error');
+        return;
+      }
+      const txn = appState.transactions.find((t) => t.transaction_id === txnId);
+      if (!txn) return;
+      txn.status = 'REJECTED';
+      txn.approved_by = appState.currentUserId;
+
+      addAuditLog('BORROW_REQUEST_REJECTED', `TXN-${txn.transaction_id} rejected by staff`);
+      saveState();
+      renderApp();
+      showToast(`Request TXN-${txn.transaction_id} marked REJECTED.`, 'info');
+    }
+
+    // Return & Fine Calculation Modal
+    function openReturnModal(txnId) {
+      const txn = appState.transactions.find((t) => t.transaction_id === txnId);
+      if (!txn) return;
+      const eq = getEquipmentById(txn.equipment_id);
+
+      document.getElementById('return-transaction-id').value = txn.transaction_id;
+      document.getElementById('return-date-input').value = SYSTEM_TODAY;
+      document.getElementById('return-condition-select').value = '';
+      document.getElementById('return-notes-input').value = '';
+      document.getElementById('return-summary').innerHTML = `
+        <p><strong>Transaction:</strong> #${txn.transaction_id} • <strong>Borrower:</strong> ${escapeHtml(getUserName(txn.user_id))}</p>
+        <p><strong>Equipment:</strong> ${escapeHtml(eq ? `${eq.asset_code} — ${eq.name}` : '')} (${txn.quantity} unit(s))</p>
+        <p><strong>Issued:</strong> ${escapeHtml(txn.issue_date)} • <strong>Due Date:</strong> ${escapeHtml(txn.due_date)}</p>
+      `;
+      previewReturnFine();
+
+      const modal = document.getElementById('return-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeReturnModal() {
+      const modal = document.getElementById('return-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function calculateFineForReturn(txn, returnDateStr, condition) {
+      let fine = 0;
+      const lateDays = txn.due_date ? Math.max(0, daysBetween(txn.due_date, returnDateStr)) : 0;
+      if (lateDays > 0) {
+        fine += lateDays * LATE_FINE_PER_DAY * (txn.quantity || 1);
+      }
+      if (condition === 'DAMAGED') {
+        fine += DAMAGE_FINE_PER_UNIT * (txn.quantity || 1);
+      }
+      return { fine, lateDays };
+    }
+
+    function previewReturnFine() {
+      const txnId = Number(document.getElementById('return-transaction-id').value);
+      const txn = appState.transactions.find((t) => t.transaction_id === txnId);
+      if (!txn) return;
+      const retDate = document.getElementById('return-date-input').value || SYSTEM_TODAY;
+      const cond = document.getElementById('return-condition-select').value;
+      const { fine, lateDays } = calculateFineForReturn(txn, retDate, cond);
+
+      document.getElementById('return-fine-preview').innerHTML = `
+        <div class="flex items-center justify-between">
+          <span>Late Days: <strong>${lateDays}</strong> ${lateDays > 0 ? `(${formatCurrency(lateDays * LATE_FINE_PER_DAY * txn.quantity)})` : ''}</span>
+          <span>Damage Penalty: <strong>${cond === 'DAMAGED' ? formatCurrency(DAMAGE_FINE_PER_UNIT * txn.quantity) : '₹0.00'}</strong></span>
+        </div>
+        <div class="mt-1.5 pt-1.5 border-t border-amber-200/80 text-sm font-bold text-amber-950">
+          Total Calculated Fine: ${formatCurrency(fine)}
+        </div>
+      `;
+    }
+
+    function submitReturnProcessing(e) {
+      e.preventDefault();
+      const txnId = Number(document.getElementById('return-transaction-id').value);
+      const retDate = document.getElementById('return-date-input').value;
+      const condition = document.getElementById('return-condition-select').value;
+      const notes = document.getElementById('return-notes-input').value.trim();
+
+      if (!condition) {
+        showToast('Mandatory return condition check is required (TC-IR-09).', 'error');
+        return;
+      }
+
+      const txn = appState.transactions.find((t) => t.transaction_id === txnId);
+      if (!txn) return;
+      const eq = getEquipmentById(txn.equipment_id);
+      const { fine } = calculateFineForReturn(txn, retDate, condition);
+
+      txn.status = 'RETURNED';
+      txn.return_date = retDate;
+      txn.return_condition = condition;
+      txn.fine_amount = fine;
+
+      if (eq) {
+        if (condition === 'DAMAGED') {
+          eq.condition_status = 'UNDER_REPAIR';
+          eq.fault_notes = notes || `Damaged upon return (TXN-${txn.transaction_id}); locked from issue.`;
+          // Only non-damaged units return to available pool if quantity > 1
+          if (txn.quantity > 1) {
+            eq.quantity_available += txn.quantity - 1;
+          }
+          appState.maintenanceLogs.unshift({
+            log_id: Date.now(),
+            equipment_id: eq.equipment_id,
+            type: 'FAULT_REPORT',
+            scheduled_date: retDate,
+            completed_date: null,
+            technician: getUserName(appState.currentUserId),
+            notes: `Returned DAMAGED in TXN-${txn.transaction_id}: ${notes || 'Inspection required'}`,
+            status: 'OPEN',
+          });
+        } else {
+          eq.quantity_available = Math.min(eq.quantity_total, eq.quantity_available + txn.quantity);
+        }
+      }
+
+      addAuditLog(
+        'EQUIPMENT_RETURNED',
+        `TXN-${txn.transaction_id} returned (${condition}) • Fine: ${formatCurrency(fine)}${notes ? ' • ' + notes : ''}`
+      );
+      saveState();
+      closeReturnModal();
+      renderApp();
+      showToast(`Return recorded for TXN-${txn.transaction_id}. Fine: ${formatCurrency(fine)}`, fine > 0 ? 'warning' : 'success');
+    }
+
+    // =====================================================================
+    // 5. MAINTENANCE & CALIBRATION VIEW (DFD 4.0)
+    // =====================================================================
+    function renderMaintenanceView() {
+      const canManage = appState.currentRole === 'ADMIN' || appState.currentRole === 'LAB_ASSISTANT';
+      const flaggedEquip = appState.equipment.filter((e) => e.condition_status !== 'RETIRED');
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Log Fault / Mark UNDER_REPAIR -->
+          <section class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Report Fault &amp; Lock UNDER_REPAIR</h2>
+                <p class="text-xs text-slate-500">Prevents defective gear from being allocated (SRS 3.2.3 &amp; TC-MC-02)</p>
+              </div>
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200">Fault Lock</span>
+            </div>
+
+            <form onsubmit="handleReportFault(event)" class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Select Equipment</label>
+                <select id="fault-eq-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+                  ${flaggedEquip
+                    .map((e) => `<option value="${e.equipment_id}">${escapeHtml(e.asset_code)} — ${escapeHtml(e.name)} (${escapeHtml(e.condition_status)})</option>`)
+                    .join('')}
+                </select>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Target Status</label>
+                  <select id="fault-status-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+                    <option value="UNDER_REPAIR">UNDER_REPAIR (Block Booking)</option>
+                    <option value="DAMAGED">DAMAGED (Quarantine)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Report Date</label>
+                  <input id="fault-date-input" type="date" value="${SYSTEM_TODAY}" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Fault / Breakdown Details *</label>
+                <textarea id="fault-notes-input" rows="2" required placeholder="Describe symptom, error code, or calibration drift..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"></textarea>
+              </div>
+
+              <button type="submit" ${!canManage ? 'disabled' : ''} class="w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 disabled:bg-slate-300 transition">
+                Lock Equipment &amp; Log Fault
+              </button>
+            </form>
+          </section>
+
+          <!-- Schedule Preventive Maintenance & Calibration -->
+          <section class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Schedule Calibration &amp; Preventive Maint</h2>
+                <p class="text-xs text-slate-500">Automated calibration reminders before due dates (SRS 2.5 &amp; TC-MC-03)</p>
+              </div>
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-cyan-50 text-cyan-700 border border-cyan-200">Calibration</span>
+            </div>
+
+            <form onsubmit="handleScheduleCalibration(event)" class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Select Equipment</label>
+                <select id="cal-eq-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                  ${flaggedEquip
+                    .map((e) => `<option value="${e.equipment_id}">${escapeHtml(e.asset_code)} — ${escapeHtml(e.name)} (Cal: ${escapeHtml(e.calibration_due || 'N/A')})</option>`)
+                    .join('')}
+                </select>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Schedule Type</label>
+                  <select id="cal-type-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                    <option value="PREVENTIVE_CALIBRATION">Calibration Check</option>
+                    <option value="PREVENTIVE_MAINTENANCE">Preventive Maintenance</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Next Due Date *</label>
+                  <input id="cal-date-input" type="date" value="2026-12-20" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Service / Calibration Notes</label>
+                <input id="cal-notes-input" type="text" placeholder="e.g., NIST traceable reference check & firmware verification" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500" />
+              </div>
+
+              <button type="submit" ${!canManage ? 'disabled' : ''} class="w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 disabled:bg-slate-300 transition">
+                Save Maintenance / Calibration Schedule
+              </button>
+            </form>
+          </section>
+        </div>
+
+        <!-- Active Repair & Calibration Watchlist + Service Log -->
+        <section class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs space-y-4">
+          <h3 class="text-base font-bold text-slate-900">Repair Queue &amp; Calibration Status</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/70">
+                  <th class="py-2.5 px-3">Asset</th>
+                  <th class="py-2.5 px-3">Status</th>
+                  <th class="py-2.5 px-3">Calibration Due</th>
+                  <th class="py-2.5 px-3">Fault / Service Notes</th>
+                  <th class="py-2.5 px-3 text-right">Resolution</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${flaggedEquip
+                  .map((e) => {
+                    const calDays = e.calibration_due ? daysBetween(SYSTEM_TODAY, e.calibration_due) : 999;
+                    const needsRepairComplete = canManage && (e.condition_status === 'UNDER_REPAIR' || e.condition_status === 'DAMAGED');
+                    return `
+                    <tr class="hover:bg-slate-50/80">
+                      <td class="py-3 px-3">
+                        <span class="font-mono font-bold text-indigo-700">${escapeHtml(e.asset_code)}</span>
+                        <p class="text-xs font-medium text-slate-900">${escapeHtml(e.name)}</p>
+                      </td>
+                      <td class="py-3 px-3 whitespace-nowrap">${getStatusBadge(e.condition_status)}</td>
+                      <td class="py-3 px-3 font-mono text-xs whitespace-nowrap">
+                        <span class="${calDays <= 7 ? 'text-rose-600 font-bold' : 'text-slate-700'}">${escapeHtml(e.calibration_due || '-')}</span>
+                        ${calDays <= 7 ? `<span class="block text-[10px] text-rose-600">${calDays < 0 ? 'OVERDUE' : `Due in ${calDays}d`}</span>` : ''}
+                      </td>
+                      <td class="py-3 px-3 text-xs text-slate-600 max-w-sm">${escapeHtml(e.fault_notes || 'No active fault reported')}</td>
+                      <td class="py-3 px-3 text-right whitespace-nowrap">
+                        ${
+                          needsRepairComplete
+                            ? `<button onclick="completeRepairToGood(${e.equipment_id})" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition">Mark GOOD &amp; Restore</button>`
+                            : canManage
+                            ? `<button onclick="markCalibratedToday(${e.equipment_id})" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-50 hover:bg-cyan-100 text-cyan-800 border border-cyan-200 transition">Log Calibrated</button>`
+                            : `<span class="text-xs text-slate-400">—</span>`
+                        }
+                      </td>
+                    </tr>
+                  `;
+                  })
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    }
+
+    function handleReportFault(e) {
+      e.preventDefault();
+      if (appState.currentRole !== 'ADMIN' && appState.currentRole !== 'LAB_ASSISTANT') {
+        showToast('Access denied: Staff role required.', 'error');
+        return;
+      }
+      const eqId = Number(document.getElementById('fault-eq-select').value);
+      const newStatus = document.getElementById('fault-status-select').value;
+      const reportDate = document.getElementById('fault-date-input').value;
+      const notes = document.getElementById('fault-notes-input').value.trim();
+
+      const eq = getEquipmentById(eqId);
+      if (!eq) return;
+
+      eq.condition_status = newStatus;
+      eq.fault_notes = notes;
+      // Lock available units so faulty item cannot be issued (TC-MC-02)
+      eq.quantity_available = 0;
+
+      appState.maintenanceLogs.unshift({
+        log_id: Date.now(),
+        equipment_id: eq.equipment_id,
+        type: 'FAULT_REPORT',
+        scheduled_date: reportDate,
+        completed_date: null,
+        technician: getUserName(appState.currentUserId),
+        notes,
+        status: 'OPEN',
+      });
+
+      addAuditLog('FAULT_LOCKED', `${eq.asset_code} set to ${newStatus}: ${notes}`);
+      saveState();
+      renderApp();
+      showToast(`${eq.asset_code} marked ${newStatus} and blocked from booking.`, 'warning');
+    }
+
+    function handleScheduleCalibration(e) {
+      e.preventDefault();
+      if (appState.currentRole !== 'ADMIN' && appState.currentRole !== 'LAB_ASSISTANT') {
+        showToast('Access denied: Staff role required.', 'error');
+        return;
+      }
+      const eqId = Number(document.getElementById('cal-eq-select').value);
+      const type = document.getElementById('cal-type-select').value;
+      const dueDate = document.getElementById('cal-date-input').value;
+      const notes = document.getElementById('cal-notes-input').value.trim();
+
+      const eq = getEquipmentById(eqId);
+      if (!eq) return;
+
+      if (type === 'PREVENTIVE_CALIBRATION') {
+        eq.calibration_due = dueDate;
+      }
+      eq.next_service_due = dueDate;
+
+      appState.maintenanceLogs.unshift({
+        log_id: Date.now(),
+        equipment_id: eq.equipment_id,
+        type,
+        scheduled_date: dueDate,
+        completed_date: null,
+        technician: getUserName(appState.currentUserId),
+        notes: notes || `${type} scheduled for ${dueDate}`,
+        status: 'SCHEDULED',
+      });
+
+      addAuditLog('MAINTENANCE_SCHEDULED', `${type} set for ${eq.asset_code} on ${dueDate}`);
+      saveState();
+      renderApp();
+      showToast(`Scheduled ${type} for ${eq.asset_code} (${dueDate}).`, 'success');
+    }
+
+    function completeRepairToGood(eqId) {
+      const eq = getEquipmentById(eqId);
+      if (!eq) return;
+      const activeOutQty = appState.transactions
+        .filter((t) => t.equipment_id === eqId && (t.status === 'ISSUED' || t.status === 'OVERDUE'))
+        .reduce((s, t) => s + Number(t.quantity || 0), 0);
+
+      eq.condition_status = 'GOOD';
+      eq.fault_notes = '';
+      eq.last_service_date = SYSTEM_TODAY;
+      eq.quantity_available = Math.max(0, eq.quantity_total - activeOutQty);
+
+      appState.maintenanceLogs.forEach((m) => {
+        if (m.equipment_id === eqId && m.status === 'OPEN') {
+          m.status = 'COMPLETED';
+          m.completed_date = SYSTEM_TODAY;
+        }
+      });
+
+      addAuditLog('REPAIR_COMPLETED', `${eq.asset_code} restored to GOOD (${eq.quantity_available} units available)`);
+      saveState();
+      renderApp();
+      showToast(`${eq.asset_code} repaired and returned to GOOD status!`, 'success');
+    }
+
+    function markCalibratedToday(eqId) {
+      const eq = getEquipmentById(eqId);
+      if (!eq) return;
+      const nextCal = new Date(SYSTEM_TODAY + 'T00:00:00');
+      nextCal.setMonth(nextCal.getMonth() + 6);
+      eq.calibration_due = nextCal.toISOString().slice(0, 10);
+      eq.last_service_date = SYSTEM_TODAY;
+
+      addAuditLog('CALIBRATION_VERIFIED', `${eq.asset_code} calibrated on ${SYSTEM_TODAY}; next due ${eq.calibration_due}`);
+      saveState();
+      renderApp();
+      showToast(`${eq.asset_code} calibration logged; next due ${eq.calibration_due}.`, 'success');
+    }
+
+    // =====================================================================
+    // 6. PROCUREMENT & ORDERS VIEW (DFD 5.0 & Table D4: purchases)
+    // =====================================================================
+    function renderProcurementView() {
+      const isAdmin = appState.currentRole === 'ADMIN';
+      const canCreate = appState.currentRole === 'ADMIN' || appState.currentRole === 'LAB_ASSISTANT';
+
+      return `
+        <!-- Create Purchase Order Form -->
+        <section class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Raise Supplier Purchase Order</h2>
+              <p class="text-xs text-slate-500">Process 5.0 — Lifecycle: REQUESTED → APPROVED → ORDERED → DELIVERED (increments stock)</p>
+            </div>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-200">Table D4: purchases</span>
+          </div>
+
+          <form onsubmit="handleCreatePurchaseOrder(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Equipment Item</label>
+              <select id="po-eq-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                ${appState.equipment
+                  .filter((e) => e.condition_status !== 'RETIRED')
+                  .map((e) => `<option value="${e.equipment_id}">${escapeHtml(e.asset_code)} — ${escapeHtml(e.name)}</option>`)
+                  .join('')}
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Supplier Name *</label>
+              <input id="po-supplier" type="text" required placeholder="e.g., Keysight Technologies" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Quantity *</label>
+              <input id="po-qty" type="number" min="1" value="2" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Unit Cost (₹) *</label>
+              <input id="po-cost" type="number" min="1" step="0.01" value="12000" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div class="flex items-end">
+              <button type="submit" ${!canCreate ? 'disabled' : ''} class="w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 transition">
+                Create Order
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Purchase Orders Table -->
+        <section class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs space-y-4">
+          <h3 class="text-base font-bold text-slate-900">Purchase Orders Ledger (${appState.purchases.length})</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/70">
+                  <th class="py-2.5 px-3">PO ID</th>
+                  <th class="py-2.5 px-3">Item &amp; Supplier</th>
+                  <th class="py-2.5 px-3">Qty</th>
+                  <th class="py-2.5 px-3">Total Cost</th>
+                  <th class="py-2.5 px-3">Status</th>
+                  <th class="py-2.5 px-3 text-right">Workflow Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${appState.purchases
+                  .map((po) => {
+                    const eq = getEquipmentById(po.equipment_id);
+                    const totalCost = Number(po.quantity || 0) * Number(po.unit_cost || 0);
+                    return `
+                    <tr class="hover:bg-slate-50/80">
+                      <td class="py-3 px-3 font-mono font-bold text-slate-700">PO-${po.purchase_id}</td>
+                      <td class="py-3 px-3">
+                        <p class="font-semibold text-slate-900">${escapeHtml(eq ? `${eq.asset_code} — ${eq.name}` : 'Asset')}</p>
+                        <p class="text-xs text-slate-500">Supplier: ${escapeHtml(po.supplier_name)} • Ordered: ${escapeHtml(po.order_date)}</p>
+                      </td>
+                      <td class="py-3 px-3 font-semibold">${po.quantity}</td>
+                      <td class="py-3 px-3 font-semibold text-slate-800">${formatCurrency(totalCost)}</td>
+                      <td class="py-3 px-3">${getStatusBadge(po.status)}</td>
+                      <td class="py-3 px-3 text-right whitespace-nowrap">
+                        ${
+                          po.status === 'REQUESTED' && isAdmin
+                            ? `<button onclick="advancePurchaseStatus(${po.purchase_id}, 'APPROVED')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition">Approve PO</button>`
+                            : po.status === 'APPROVED' && canCreate
+                            ? `<button onclick="advancePurchaseStatus(${po.purchase_id}, 'ORDERED')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 transition">Mark Ordered</button>`
+                            : po.status === 'ORDERED' && canCreate
+                            ? `<button onclick="advancePurchaseStatus(${po.purchase_id}, 'DELIVERED')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition">Receive Delivery (+Stock)</button>`
+                            : po.status === 'DELIVERED'
+                            ? `<span class="text-xs text-emerald-700 font-medium">Delivered ${escapeHtml(po.delivery_date || '')}</span>`
+                            : `<span class="text-xs text-slate-400">Admin approval required</span>`
+                        }
+                      </td>
+                    </tr>
+                  `;
+                  })
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    }
+
+    function handleCreatePurchaseOrder(e) {
+      e.preventDefault();
+      const eqId = Number(document.getElementById('po-eq-select').value);
+      const supplier = document.getElementById('po-supplier').value.trim();
+      const qty = Math.max(1, Number(document.getElementById('po-qty').value));
+      const unitCost = Math.max(1, Number(document.getElementById('po-cost').value));
+
+      const nextId = Math.max(200, ...appState.purchases.map((p) => p.purchase_id)) + 1;
+      const initialStatus = appState.currentRole === 'ADMIN' ? 'APPROVED' : 'REQUESTED';
+
+      appState.purchases.unshift({
+        purchase_id: nextId,
+        equipment_id: eqId,
+        supplier_name: supplier,
+        quantity: qty,
+        unit_cost: unitCost,
+        order_date: SYSTEM_TODAY,
+        delivery_date: null,
+        invoice_no: null,
+        approved_by: appState.currentRole === 'ADMIN' ? appState.currentUserId : null,
+        status: initialStatus,
+      });
+
+      addAuditLog('PO_CREATED', `PO-${nextId} created (${qty}x from ${supplier}) — Status: ${initialStatus}`);
+      saveState();
+      renderApp();
+      showToast(`Purchase Order PO-${nextId} created (${initialStatus}).`, 'success');
+    }
+
+    function advancePurchaseStatus(poId, nextStatus) {
+      const po = appState.purchases.find((p) => p.purchase_id === poId);
+      if (!po) return;
+      po.status = nextStatus;
+
+      if (nextStatus === 'APPROVED') {
+        po.approved_by = appState.currentUserId;
+      } else if (nextStatus === 'DELIVERED') {
+        po.delivery_date = SYSTEM_TODAY;
+        po.invoice_no = `INV-${Date.now().toString().slice(-5)}`;
+        const eq = getEquipmentById(po.equipment_id);
+        if (eq && eq.condition_status !== 'RETIRED') {
+          eq.quantity_total += po.quantity;
+          if (eq.condition_status === 'GOOD') {
+            eq.quantity_available += po.quantity;
+          }
+        }
+      }
+
+      addAuditLog('PO_UPDATED', `PO-${po.purchase_id} transitioned to ${nextStatus}`);
+      saveState();
+      renderApp();
+      showToast(`PO-${po.purchase_id} updated to ${nextStatus}${nextStatus === 'DELIVERED' ? ' and stock incremented!' : '.'}`, 'success');
+    }
+
+    // =====================================================================
+    // 7. USER & ROLE CONTROL VIEW (RBAC & Table D1: users)
+    // =====================================================================
+    function renderUsersView() {
+      if (appState.currentRole !== 'ADMIN') {
+        return `<div class="bg-white rounded-2xl border border-rose-200 p-8 text-center text-sm text-rose-700 font-semibold">
+          Access Restricted: Administrator role is required for User &amp; Role Control (TC-UM-05).
+        </div>`;
+      }
+
+      return `
+        <section class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Institutional Users &amp; RBAC Directory (${appState.users.length})</h2>
+              <p class="text-xs text-slate-500">Approve pending registrations, update roles (STUDENT, FACULTY, LAB_ASSISTANT, ADMIN) &amp; toggle active status</p>
+            </div>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200">Table D1: users</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/70">
+                  <th class="py-2.5 px-3">User</th>
+                  <th class="py-2.5 px-3">Department</th>
+                  <th class="py-2.5 px-3">Role</th>
+                  <th class="py-2.5 px-3">Approval</th>
+                  <th class="py-2.5 px-3">Account</th>
+                  <th class="py-2.5 px-3 text-right">Controls</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${appState.users
+                  .map(
+                    (u) => `
+                  <tr class="hover:bg-slate-50/80">
+                    <td class="py-3 px-3">
+                      <p class="font-semibold text-slate-900">${escapeHtml(u.full_name)}</p>
+                      <p class="text-xs text-slate-500 font-mono">${escapeHtml(u.email)}</p>
+                    </td>
+                    <td class="py-3 px-3 text-xs text-slate-700">${escapeHtml(u.department || '-')}</td>
+                    <td class="py-3 px-3">
+                      <select onchange="updateUserRole(${u.user_id}, this.value)" class="px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="STUDENT" ${u.role === 'STUDENT' ? 'selected' : ''}>STUDENT</option>
+                        <option value="FACULTY" ${u.role === 'FACULTY' ? 'selected' : ''}>FACULTY</option>
+                        <option value="LAB_ASSISTANT" ${u.role === 'LAB_ASSISTANT' ? 'selected' : ''}>LAB_ASSISTANT</option>
+                        <option value="ADMIN" ${u.role === 'ADMIN' ? 'selected' : ''}>ADMIN</option>
+                      </select>
+                    </td>
+                    <td class="py-3 px-3">
+                      ${
+                        u.approved
+                          ? `<span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">Approved</span>`
+                          : `<button onclick="approveUserAccount(${u.user_id})" class="text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 px-2.5 py-1 rounded-lg transition">Approve User</button>`
+                      }
+                    </td>
+                    <td class="py-3 px-3">
+                      ${
+                        u.is_active === 1
+                          ? `<span class="text-xs font-semibold text-emerald-700">Active</span>`
+                          : `<span class="text-xs font-semibold text-rose-600">Deactivated</span>`
+                      }
+                    </td>
+                    <td class="py-3 px-3 text-right">
+                      <button onclick="toggleUserActive(${u.user_id})" class="px-3 py-1 rounded-lg text-xs font-semibold ${
+                        u.is_active === 1
+                          ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200'
+                          : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'
+                      } transition">
+                        ${u.is_active === 1 ? 'Deactivate' : 'Activate'}
+                      </button>
+                    </td>
+                  </tr>
+                `
+                  )
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    }
+
+    function updateUserRole(userId, newRole) {
+      const u = appState.users.find((x) => x.user_id === userId);
+      if (!u) return;
+      u.role = newRole;
+      addAuditLog('USER_ROLE_UPDATED', `${u.full_name} role changed to ${newRole}`);
+      saveState();
+      renderApp();
+      showToast(`Updated ${u.full_name} to ${newRole}.`, 'success');
+    }
+
+    function approveUserAccount(userId) {
+      const u = appState.users.find((x) => x.user_id === userId);
+      if (!u) return;
+      u.approved = true;
+      u.is_active = 1;
+      addAuditLog('USER_APPROVED', `Account approved for ${u.full_name} (${u.email})`);
+      saveState();
+      renderApp();
+      showToast(`Approved registration for ${u.full_name}.`, 'success');
+    }
+
+    function toggleUserActive(userId) {
+      const u = appState.users.find((x) => x.user_id === userId);
+      if (!u) return;
+      if (u.user_id === appState.currentUserId) {
+        showToast('Cannot deactivate your own currently active session account.', 'warning');
+        return;
+      }
+      u.is_active = u.is_active === 1 ? 0 : 1;
+      addAuditLog('USER_STATUS_TOGGLED', `${u.full_name} set to ${u.is_active === 1 ? 'ACTIVE' : 'DEACTIVATED'}`);
+      saveState();
+      renderApp();
+      showToast(`${u.full_name} is now ${u.is_active === 1 ? 'Active' : 'Deactivated'}.`, 'info');
+    }
+
+    // =====================================================================
+    // 8. USAGE & AUDIT REPORTS VIEW (CSV & Printable PDF Export)
+    // =====================================================================
+    function renderReportsView() {
+      const rType = appState.filters.reportType || 'utilization';
+      let rowsHtml = '';
+      let headersHtml = '';
+
+      if (rType === 'utilization') {
+        headersHtml = `
+          <th class="py-2.5 px-3">Asset Code</th>
+          <th class="py-2.5 px-3">Equipment Name</th>
+          <th class="py-2.5 px-3">Total Units</th>
+          <th class="py-2.5 px-3">Available</th>
+          <th class="py-2.5 px-3">Total Loans Logged</th>
+          <th class="py-2.5 px-3">Condition</th>
+        `;
+        rowsHtml = appState.equipment
+          .map((eq) => {
+            const loanCount = appState.transactions.filter((t) => t.equipment_id === eq.equipment_id).length;
+            return `
+            <tr>
+              <td class="py-2.5 px-3 font-mono font-bold text-indigo-700">${escapeHtml(eq.asset_code)}</td>
+              <td class="py-2.5 px-3 font-medium">${escapeHtml(eq.name)}</td>
+              <td class="py-2.5 px-3">${eq.quantity_total}</td>
+              <td class="py-2.5 px-3">${eq.quantity_available}</td>
+              <td class="py-2.5 px-3 font-semibold">${loanCount}</td>
+              <td class="py-2.5 px-3">${escapeHtml(eq.condition_status)}</td>
+            </tr>
+          `;
+          })
+          .join('');
+      } else if (rType === 'overdue') {
+        headersHtml = `
+          <th class="py-2.5 px-3">TXN ID</th>
+          <th class="py-2.5 px-3">Borrower</th>
+          <th class="py-2.5 px-3">Equipment</th>
+          <th class="py-2.5 px-3">Due Date</th>
+          <th class="py-2.5 px-3">Status</th>
+          <th class="py-2.5 px-3">Fine Amount</th>
+        `;
+        rowsHtml = appState.transactions
+          .filter((t) => t.status === 'OVERDUE' || Number(t.fine_amount || 0) > 0)
+          .map((t) => {
+            const eq = getEquipmentById(t.equipment_id);
+            return `
+            <tr>
+              <td class="py-2.5 px-3 font-mono font-bold">#${t.transaction_id}</td>
+              <td class="py-2.5 px-3">${escapeHtml(getUserName(t.user_id))}</td>
+              <td class="py-2.5 px-3">${escapeHtml(eq ? `${eq.asset_code} — ${eq.name}` : '')}</td>
+              <td class="py-2.5 px-3 font-mono text-xs">${escapeHtml(t.due_date || '-')}</td>
+              <td class="py-2.5 px-3">${escapeHtml(t.status)}</td>
+              <td class="py-2.5 px-3 font-bold text-rose-700">${formatCurrency(t.fine_amount)}</td>
+            </tr>
+          `;
+          })
+          .join('');
+      } else {
+        headersHtml = `
+          <th class="py-2.5 px-3">Asset Code</th>
+          <th class="py-2.5 px-3">Equipment</th>
+          <th class="py-2.5 px-3">Condition</th>
+          <th class="py-2.5 px-3">Calibration Due</th>
+          <th class="py-2.5 px-3">Fault / Service Notes</th>
+        `;
+        rowsHtml = appState.equipment
+          .filter((e) => e.condition_status !== 'GOOD' || (e.calibration_due && daysBetween(SYSTEM_TODAY, e.calibration_due) <= 14))
+          .map(
+            (e) => `
+            <tr>
+              <td class="py-2.5 px-3 font-mono font-bold text-indigo-700">${escapeHtml(e.asset_code)}</td>
+              <td class="py-2.5 px-3 font-medium">${escapeHtml(e.name)}</td>
+              <td class="py-2.5 px-3">${escapeHtml(e.condition_status)}</td>
+              <td class="py-2.5 px-3 font-mono text-xs">${escapeHtml(e.calibration_due || '-')}</td>
+              <td class="py-2.5 px-3 text-xs text-slate-600">${escapeHtml(e.fault_notes || 'Scheduled calibration window')}</td>
+            </tr>
+          `
+          )
+          .join('');
+      }
+
+      return `
+        <section class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs space-y-5">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Laboratory Usage &amp; Audit Reports</h2>
+              <p class="text-xs text-slate-500">Techno Main Salt Lake • SRS Section 3.2.5 &amp; Test Plan Section 11.7</p>
+            </div>
+
+            <div class="no-print flex flex-wrap items-center gap-2">
+              <button onclick="exportReportCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 transition">
+                <i data-lucide="file-down" class="w-4 h-4"></i>
+                <span>Export CSV</span>
+              </button>
+              <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition">
+                <i data-lucide="printer" class="w-4 h-4"></i>
+                <span>Print / Save PDF</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Report Type Selector -->
+          <div class="no-print flex flex-wrap gap-2 border-b border-slate-100 pb-4">
+            <button onclick="setReportType('utilization')" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition ${rType === 'utilization' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+              Equipment Utilization Report
+            </button>
+            <button onclick="setReportType('overdue')" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition ${rType === 'overdue' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+              Overdue &amp; Fines Report
+            </button>
+            <button onclick="setReportType('maintenance')" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition ${rType === 'maintenance' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+              Damaged, Retired &amp; Calibration Audit
+            </button>
+          </div>
+
+          <!-- Report Table -->
+          <div class="overflow-x-auto">
+            <table id="report-table" class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 bg-slate-50/70">
+                  ${headersHtml}
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${rowsHtml || `<tr><td colspan="6" class="py-8 text-center text-xs text-slate-500">No records found for this report selection.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    }
+
+    function setReportType(type) {
+      appState.filters.reportType = type;
+      saveState();
+      renderApp();
+    }
+
+    function exportReportCSV() {
+      const table = document.getElementById('report-table');
+      if (!table) return;
+      const csvRows = [];
+      table.querySelectorAll('tr').forEach((tr) => {
+        const cols = Array.from(tr.querySelectorAll('th, td')).map((td) => {
+          const text = td.innerText.replace(/\s+/g, ' ').trim();
+          return `"${text.replace(/"/g, '""')}"`;
+        });
+        csvRows.push(cols.join(','));
+      });
+
+      const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `LEMS_${appState.filters.reportType}_Report_${SYSTEM_TODAY}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      addAuditLog('REPORT_EXPORTED_CSV', `Exported ${appState.filters.reportType} CSV report`);
+      showToast('CSV report downloaded.', 'success');
+    }
+
+    // =====================================================================
+    // 9. LOGIN & REGISTRATION VIEW (SRS 4.1 & Table D1: users)
+    // =====================================================================
+    function renderAuthView() {
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Sign In Card -->
+          <section class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-2xs space-y-4">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Institutional Sign In</span>
+              <h2 class="text-lg font-bold text-slate-900 mt-1">Sign In to LEMS Portal</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Authenticates against institutional user directory (Table D1) &amp; enforces RBAC</p>
+            </div>
+
+            <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Institutional Email *</label>
+                <input id="login-email" type="email" required value="sreejita.roy@tmsl.edu.in" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Password *</label>
+                <input id="login-password" type="password" required value="••••••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+
+              <button type="submit" class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition shadow-xs">
+                Sign In &amp; Open Role Dashboard
+              </button>
+            </form>
+
+            <div class="pt-3 border-t border-slate-100 text-xs text-slate-500 space-y-1">
+              <p class="font-semibold text-slate-700">Demo Accounts in D1:</p>
+              <p>• Admin: <code class="font-mono">sreejita.roy@tmsl.edu.in</code></p>
+              <p>• Lab Assistant: <code class="font-mono">debashis.tech@tmsl.edu.in</code></p>
+              <p>• Student: <code class="font-mono">ananya.sen.cse24@tmsl.edu.in</code></p>
+            </div>
+          </section>
+
+          <!-- Register New Account Card -->
+          <section class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-2xs space-y-4">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-teal-600">New Account Registration</span>
+              <h2 class="text-lg font-bold text-slate-900 mt-1">Register Laboratory Account</h2>
+              <p class="text-xs text-slate-500 mt-0.5">TC-LG-01 &amp; TC-LG-02 — Validates unique institutional email &amp; assigns role</p>
+            </div>
+
+            <form onsubmit="handleRegisterSubmit(event)" class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
+                <input id="reg-name" type="text" required placeholder="e.g., Arnab Das" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Institutional Email (@tmsl.edu.in) *</label>
+                <input id="reg-email" type="email" required placeholder="e.g., arnab.das.cse25@tmsl.edu.in" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Role *</label>
+                  <select id="reg-role" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    <option value="STUDENT">STUDENT</option>
+                    <option value="FACULTY">FACULTY</option>
+                    <option value="LAB_ASSISTANT">LAB_ASSISTANT</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Department *</label>
+                  <input id="reg-dept" type="text" required placeholder="e.g., CSE / ECE" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Password *</label>
+                <input id="reg-password" type="password" required minlength="6" placeholder="Minimum 6 characters (stored hashed)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              </div>
+
+              <button type="submit" class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-teal-600 hover:bg-teal-700 transition shadow-xs">
+                Create Account
+              </button>
+            </form>
+          </section>
+        </div>
+      `;
+    }
+
+    function handleLoginSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const user = appState.users.find((u) => u.email.toLowerCase() === email);
+      if (!user) {
+        showToast('No account found with that institutional email.', 'error');
+        return;
+      }
+      if (user.is_active !== 1) {
+        showToast('Account is deactivated. Contact System Administrator (TC-LG-06).', 'error');
+        return;
+      }
+      appState.currentUserId = user.user_id;
+      appState.currentRole = user.role;
+      appState.activeRoute = 'dashboard';
+      addAuditLog('USER_LOGIN', `${user.full_name} signed in as ${user.role}`);
+      saveState();
+      renderApp();
+      showToast(`Signed in as ${user.full_name} (${user.role}).`, 'success');
+    }
+
+    function handleRegisterSubmit(e) {
+      e.preventDefault();
+      const fullName = document.getElementById('reg-name').value.trim();
+      const email = document.getElementById('reg-email').value.trim().toLowerCase();
+      const role = document.getElementById('reg-role').value;
+      const department = document.getElementById('reg-dept').value.trim();
+
+      if (appState.users.some((u) => u.email.toLowerCase() === email)) {
+        showToast(`Email "${email}" is already registered (TC-LG-02).`, 'error');
+        return;
+      }
+
+      const nextId = Math.max(0, ...appState.users.map((u) => u.user_id)) + 1;
+      appState.users.push({
+        user_id: nextId,
+        full_name: fullName,
+        email,
+        role,
+        department,
+        is_active: 1,
+        approved: role === 'STUDENT',
+        created_at: SYSTEM_TODAY,
+      });
+
+      addAuditLog('USER_REGISTERED', `New account registered: ${fullName} (${email}, ${role})`);
+      saveState();
+      renderApp();
+      showToast(`Account created for ${fullName} (${role}).`, 'success');
+    }
+
+    // =====================================================================
+    // QUICK SCAN MODAL LOGIC
+    // =====================================================================
+    function openQuickScanModal() {
+      const modal = document.getElementById('quick-scan-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('quick-scan-input').value = '';
+      document.getElementById('quick-scan-result').innerHTML =
+        'Scan or type an asset tag above to inspect real-time availability, calibration due date, and quick actions.';
+      setTimeout(() => document.getElementById('quick-scan-input').focus(), 60);
+      lucide.createIcons();
+    }
+
+    function closeQuickScanModal() {
+      const modal = document.getElementById('quick-scan-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function fillAndScan(code) {
+      document.getElementById('quick-scan-input').value = code;
+      lookupAssetTag(code);
+    }
+
+    function handleQuickScanLookup(e) {
+      e.preventDefault();
+      const query = document.getElementById('quick-scan-input').value.trim();
+      lookupAssetTag(query);
+    }
+
+    function lookupAssetTag(query) {
+      const resultBox = document.getElementById('quick-scan-result');
+      const q = (query || '').trim().toLowerCase();
+      if (!q) {
+        resultBox.innerHTML = '<span class="text-rose-600 font-medium">Please enter an asset code or instrument name.</span>';
+        return;
+      }
+
+      const found = appState.equipment.find(
+        (e) => e.asset_code.toLowerCase() === q || e.asset_code.toLowerCase().includes(q) || e.name.toLowerCase().includes(q)
+      );
+
+      if (!found) {
+        resultBox.innerHTML = `
+          <div>
+            <p class="font-bold text-rose-700 text-sm">No Asset Found for "${escapeHtml(query)}"</p>
+            <p class="text-xs text-slate-500 mt-1">Try <code class="font-mono">LAB-OSC-001</code>, <code class="font-mono">LAB-CENT-002</code>, or <code class="font-mono">LAB-SPEC-004</code>.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const canBorrow = found.condition_status === 'GOOD' && found.quantity_available > 0;
+      resultBox.className = 'rounded-2xl border border-slate-200 bg-white p-4 text-left space-y-3';
+      resultBox.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="font-mono text-xs font-extrabold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">${escapeHtml(found.asset_code)}</span>
+            <h4 class="font-bold text-slate-900 text-sm mt-1">${escapeHtml(found.name)}</h4>
+            <p class="text-xs text-slate-500">${escapeHtml(found.lab_name || '')} • ${escapeHtml(found.category)}</p>
+          </div>
+          ${getStatusBadge(found.condition_status)}
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+          <div>Available: <strong class="text-slate-900">${found.quantity_available} / ${found.quantity_total}</strong></div>
+          <div>Cal Due: <strong class="font-mono text-slate-900">${escapeHtml(found.calibration_due || 'N/A')}</strong></div>
+        </div>
+        ${
+          canBorrow
+            ? `<button onclick="closeQuickScanModal(); openBorrowModal(${found.equipment_id});" class="w-full py-2 px-3 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition">
+                Reserve / Request Issue Now
+              </button>`
+            : `<p class="text-xs text-amber-800 bg-amber-50 p-2 rounded-lg border border-amber-200">
+                ${escapeHtml(found.fault_notes || 'Currently unavailable for issue.')}
+              </p>`
+        }
+      `;
+      addAuditLog('QUICK_SCAN_LOOKUP', `Scanned tag ${found.asset_code} (${found.condition_status})`);
+    }
+
+    // =====================================================================
+    // BACKUP & RESET DEMO STATE
+    // =====================================================================
+    function exportFullStateJSON() {
+      const dataStr = JSON.stringify(appState, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `LEMS_LocalStore_Backup_${SYSTEM_TODAY}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported complete LEMS database snapshot (JSON).', 'success');
+    }
+
+    function resetDemoData() {
+      appState = getInitialState();
+      saveState(appState);
+      renderApp();
+      showToast('Demo database reset to SRS v1.0 baseline state.', 'info');
+    }
+
+    // Initialize application on DOM load
+    window.addEventListener('DOMContentLoaded', () => {
+      renderApp();
+    });
+  </script>
+</body>
+</html>
